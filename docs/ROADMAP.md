@@ -1,0 +1,75 @@
+# Roadmap FE
+
+Mỗi mục làm trên một nhánh `feature/<mã>-<tên>`, xong thì merge vào `main` (repo đang để local, chưa đẩy GitHub: `git switch main && git merge --no-ff feature/...`).
+"Xong" nghĩa là: đạt mọi tiêu chí chấp nhận, `npm run check` xanh, đã chạy thử với BE thật.
+Gọi Claude làm một mục: `/feature F1`.
+
+| Mã | Việc | Phụ thuộc BE | Trạng thái |
+|---|---|---|---|
+| F0 | Khung dự án, quy trình, kiểm tra kết nối BE | Danh mục (2.1b) ✅ | ✅ Xong (2026-12-07) |
+| F1 | Đăng ký / đăng nhập / đăng xuất, tự refresh token | Auth (Mốc 1) ✅ | ⬜ |
+| F2 | Menu theo role, chặn trang theo role | F1 | ⬜ |
+| F3 | ORGANIZER: danh sách event của tôi (phân trang) | 2.2 ✅ | ⬜ |
+| F4 | ORGANIZER: tạo / xem / sửa event, publish, huỷ, hạng vé | 2.2 ✅ | ⬜ |
+| F5 | ADMIN: quản lý địa điểm, đổi role user | 2.0 ✅, 2.1b ✅ | ⬜ |
+| F6 | Trang công khai: danh sách + tìm kiếm event | **2.3 chưa có** | ⏸ chờ BE |
+| F7 | Đặt vé, giữ chỗ, đếm ngược, thanh toán | **Mốc 3–4 chưa có** | ⏸ chờ BE |
+| F8 | Vé QR của tôi, màn soát vé cho STAFF | **Mốc 5, 2.5 chưa có** | ⏸ chờ BE |
+
+---
+
+## F0 – Khung dự án ✅
+
+- [x] Vite + React + TS, Tailwind 4, React Router 8, oxlint. `npm run check` xanh.
+- [x] Vite proxy `/api` → `localhost:8080` (BE không bật CORS).
+- [x] `src/api/client.ts` (`request`, `ApiError`), `src/api/types.ts` khớp DTO BE, `useApi`, `ErrorBox`, `Layout`.
+- [x] Trang chủ gọi `GET /categories`, `GET /venues`, hiện đủ loading / error / success.
+- [x] Quy trình: `CLAUDE.md`, `docs/`, `.claude/settings.json` (quyền + hook lint), lệnh `/feature`, `/sync-api`.
+- [ ] Chạy thử với BE thật: thấy 5 thể loại trên trang chủ.
+
+## F1 – Xác thực
+
+Tiêu chí chấp nhận:
+- [ ] Trang `/register`, `/login`: form có kiểm tra cơ bản, hiện lỗi từng ô từ `VALIDATION_FAILED`, lỗi
+      `EMAIL_ALREADY_USED` / `INVALID_CREDENTIALS` hiện thành câu dễ hiểu. Nút khoá khi đang gửi.
+- [ ] Đăng nhập xong gọi `/users/me`, lưu user hiện tại trong một React Context (`AuthProvider`, `useAuth()`).
+- [ ] `request()` tự gắn `Authorization`. Gặp 401 → gọi `/auth/refresh` **đúng 1 lần dù nhiều request cùng lỗi**
+      (single-flight), rồi gọi lại request ban đầu. Refresh lỗi → xoá phiên, về `/login`.
+- [ ] Tải lại trang (F5) vẫn còn đăng nhập.
+- [ ] Đăng xuất gọi `/auth/logout`, xoá token.
+- [ ] Ghi quyết định lưu token ở đâu vào `DECISIONS.md` (D5).
+
+## F2 – Phân quyền giao diện
+
+- [ ] Menu hiện theo role: CUSTOMER (trang chủ), ORGANIZER (+ Sự kiện của tôi), ADMIN (+ Quản trị).
+- [ ] Route guard: chưa đăng nhập → `/login?next=...`; sai role → trang "Không có quyền".
+- [ ] Sau khi đăng nhập quay lại đúng trang `next`.
+
+## F3 – Danh sách event của ORGANIZER
+
+- [ ] `/organizer/events`: bảng tiêu đề, địa điểm, giờ bắt đầu (giờ VN), trạng thái (nhãn màu).
+- [ ] Phân trang bằng `?page=` trên URL (bấm F5 vẫn ở đúng trang). Trạng thái rỗng có nút "Tạo sự kiện".
+
+## F4 – Tạo / sửa event
+
+- [ ] Form tạo: thông tin, chọn địa điểm (dropdown từ `/venues`), 1–3 thể loại, 3 mốc thời gian, danh sách hạng vé động.
+- [ ] Kiểm tra trên FE: `saleStartsAt < saleEndsAt <= startsAt`, `startsAt` ở tương lai (BE vẫn kiểm lại).
+- [ ] Trang chi tiết: thông tin + hạng vé (còn / tổng), nút Publish / Huỷ (có hộp xác nhận), ẩn nút không hợp lệ theo trạng thái.
+- [ ] Sửa: gửi `version`. Gặp `CONCURRENT_MODIFICATION` → báo "đã có người sửa", cho tải lại dữ liệu mới.
+- [ ] Thêm hạng vé, tăng/giảm số lượng (`QUANTITY_BELOW_SOLD` → báo rõ).
+
+## F5 – Quản trị
+
+- [ ] `/admin/venues`: danh sách, tạo, sửa địa điểm.
+- [ ] Đổi role user (tạm thời nhập id, xem "Cần BE").
+
+---
+
+## Cần BE (phát hiện khi làm FE)
+
+| # | Việc | Vì sao FE cần | Trạng thái |
+|---|---|---|---|
+| B1 | `GlobalExceptionHandler.java` dòng 37: `AccessDeniedExceptionxong ro.class` gõ nhầm → BE không compile | Không chạy được BE | ✅ đã sửa (2026-12-07) |
+| B2 | `UserResponse.createAt` → `createdAt` | Tên field sai chính tả lộ ra API | ⬜ |
+| B3 | `GET /admin/users?q=` (tìm user theo email, phân trang) | F5 đổi role mà không phải biết id | ⬜ |
+| B4 | API công khai liệt kê / tìm event (Task 2.3) | F6 | ⬜ |

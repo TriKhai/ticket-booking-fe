@@ -1,0 +1,73 @@
+# CLAUDE.md – ticket-booking-fe
+
+Frontend React cho hệ thống đặt vé sự kiện. BE là Spring Boot ở repo anh em `../ticket-booking`
+(đọc được để tra API, **không sửa** từ repo này).
+
+## Lệnh
+
+| Lệnh | Việc |
+|---|---|
+| `nvm use` | Dùng Node 22 (theo `.nvmrc`). React Router 8 cần Node ≥ 22.22 |
+| `npm run dev` | Dev server http://localhost:5173, proxy `/api` → http://localhost:8080 |
+| `npm run check` | **Cổng chất lượng**: `tsc -b` + `oxlint` + `vite build`. Phải xanh trước khi báo xong |
+| `npm run typecheck` / `npm run lint` | Chạy riêng từng bước |
+| `cd ../ticket-booking && ./run.sh` | Chạy BE (Postgres, Redis, Mailpit qua Docker + Spring Boot) |
+
+## Stack (cố ý gọn nhẹ)
+
+Vite 8 · React 19 · TypeScript 7 · React Router 8 (data router: `createBrowserRouter`) · Tailwind CSS 4 · oxlint.
+Gọi API bằng `fetch` + `useState` (qua `useApi`), không dùng axios / React Query / Redux / UI kit.
+**Không thêm dependency mới khi chưa hỏi người dùng.** Cần thì nêu lý do và phương án không cần thư viện.
+
+## Cấu trúc
+
+```
+src/
+  api/         client.ts (hàm request duy nhất + ApiError), types.ts (khớp DTO của BE), <module>.ts (catalog, auth, ...)
+  lib/         hook và tiện ích dùng chung (useApi, format ngày/tiền, ...)
+  components/  component dùng lại nhiều trang (Layout, ErrorBox, ...)
+  pages/       mỗi màn hình một file <Tên>Page.tsx
+  router.tsx   bảng định tuyến
+docs/          API.md (hợp đồng với BE), ROADMAP.md (việc cần làm), DECISIONS.md (quyết định kỹ thuật)
+```
+
+## Quy ước code
+
+- **Gọi BE chỉ qua `src/api/`**. Component không gọi `fetch` trực tiếp. Thêm endpoint: thêm hàm vào `src/api/<module>.ts`.
+- **`src/api/types.ts` khớp 1-1 với DTO của BE.** Đổi kiểu ở đây phải đối chiếu file Java tương ứng và cập nhật `docs/API.md`.
+- **Lỗi**: mọi lỗi là `ApiError` (`status`, `code`, `message`, `fieldErrors`). Rẽ nhánh theo `code`
+  (vd `CONCURRENT_MODIFICATION`), không theo câu chữ. `VALIDATION_FAILED` → hiện `fieldErrors` cạnh từng ô nhập.
+- **Đọc dữ liệu**: dùng `useApi(key, fetcher)`, hiển thị đủ 3 trạng thái loading / error (`<ErrorBox>`) / success.
+- **Ghi dữ liệu** (submit form): gọi hàm trong `src/api/` trong event handler, khoá nút khi đang gửi, bắt `ApiError`.
+- **Thời gian**: BE gửi/nhận `Instant` UTC dạng ISO (`...Z`). Hiển thị theo giờ `Asia/Ho_Chi_Minh`.
+  Ô `datetime-local` → đổi sang ISO UTC trước khi gửi. Không tự cộng trừ múi giờ bằng tay.
+- **Tiền**: VND, số nguyên, hiển thị bằng `Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' })`.
+- **Phân quyền**: FE chỉ ẩn/hiện menu cho dễ dùng. BE mới là nơi chặn thật, nên không bao giờ coi việc ẩn nút là bảo mật.
+- **Giao diện**: chữ tiếng Việt. Style bằng class Tailwind, không tạo file CSS mới (chỉ có `src/index.css`).
+- Component là function + named export (`export function HomePage`). TypeScript strict, không `any`, không `// @ts-ignore`.
+- Không để lại `console.log`. Không đưa token vào URL hay log.
+
+## Sự thật về BE cần nhớ (đã kiểm từ code BE)
+
+- Mọi API dưới `/api/v1`. Lỗi là ProblemDetail (RFC 9457) + field `code`. Phân trang trả `PageResponse`
+  (`content, page, size, totalElements, totalPages`), query `?page=0&size=20&sort=startsAt,desc`.
+- Access token (JWT) sống **15 phút**. Refresh token sống **7 ngày** và **xoay vòng**: mỗi lần refresh nhận cặp mới.
+  **Dùng lại refresh token cũ = BE coi là bị đánh cắp và thu hồi mọi phiên.** Vì vậy khi nhiều request cùng gặp 401,
+  chỉ được gọi `/auth/refresh` **một lần** (các request khác chờ kết quả đó).
+- Role nằm trong JWT. Đổi role xong phải đăng nhập lại mới có quyền mới. Lấy thông tin user bằng `GET /users/me`.
+- ORGANIZER truy cập event không phải của mình → **404** (không phải 403).
+- Sửa event phải gửi `version` lấy từ lần đọc trước. Sai version → 409 `CONCURRENT_MODIFICATION` → bảo người dùng tải lại.
+- `UserResponse` có field tên `createAt` (BE đặt thiếu chữ d). Giữ nguyên cho tới khi BE sửa.
+- BE **không bật CORS**. Dev đi qua Vite proxy. Chưa có API công khai liệt kê event (chờ BE Task 2.3).
+
+## Quy trình làm việc (bắt buộc)
+
+1. Việc cần làm nằm trong `docs/ROADMAP.md`. Mỗi lần làm **một** mục, trên nhánh `feature/<mã>-<tên>` (vd `feature/f1-auth`).
+2. Mục lớn (nhiều file, có quyết định kỹ thuật): **lập kế hoạch trước** (file sẽ sửa, luồng dữ liệu, rủi ro),
+   chờ người dùng đồng ý rồi mới viết code.
+3. Viết code theo quy ước trên. Có quyết định kỹ thuật mới thì ghi vào `docs/DECISIONS.md`.
+4. Chạy `npm run check` cho tới khi xanh. Luồng có gọi BE thì chạy thử thật (BE bật) hoặc nói rõ là chưa chạy thử.
+5. Cập nhật `docs/ROADMAP.md` (đánh dấu xong, ghi chú) và `docs/API.md` nếu dùng thêm endpoint.
+6. Báo cáo: đã làm gì, đã kiểm chứng thế nào, còn gì chưa làm. Đề xuất commit message
+   (`feat(fe-auth): ...`, `fix(fe-events): ...`). **Không tự commit/push khi chưa được bảo.**
+7. BE thiếu API hoặc có bug: **không sửa BE từ repo này**, ghi vào mục "Cần BE" trong `docs/ROADMAP.md` và báo người dùng.
