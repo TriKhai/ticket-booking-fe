@@ -4,7 +4,7 @@
  * (File riêng .ts vì oxlint cảnh báo khi một file .tsx vừa export component vừa export hàm thường:
  *  Vite không "hot reload" được file đó.)
  */
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost'
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger'
 export type ButtonSize = 'sm' | 'md'
 
 const BASE =
@@ -15,6 +15,8 @@ const VARIANTS: Record<ButtonVariant, string> = {
   primary: 'bg-accent text-on-accent hover:bg-accent-hover',
   secondary: 'bg-surface text-ink ring-1 ring-line ring-inset hover:bg-sunken',
   ghost: 'text-muted hover:bg-sunken hover:text-ink',
+  /** Hành động không hoàn tác được (huỷ sự kiện). */
+  danger: 'bg-danger text-surface hover:opacity-90',
 }
 
 const SIZES: Record<ButtonSize, string> = {

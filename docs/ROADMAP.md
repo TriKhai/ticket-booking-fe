@@ -12,7 +12,7 @@ Gọi Claude làm một mục: `/feature F1`.
 | U1 | Giao diện: bộ màu sáng/tối, component dùng chung, làm lại các trang hiện có | – | ✅ Xong (2026-12-08) |
 | F2 | Menu theo role, chặn trang theo role | F1 | ✅ Xong (2026-12-08) |
 | F3 | ORGANIZER: danh sách event của tôi (phân trang) | 2.2 ✅ | ✅ Xong (2026-12-08) |
-| F4 | ORGANIZER: tạo / xem / sửa event, publish, huỷ, hạng vé | 2.2 ✅ | ⬜ |
+| F4 | ORGANIZER: tạo / xem / sửa event, publish, huỷ, hạng vé | 2.2 ✅ | ✅ Xong (2026-12-08) |
 | F5 | ADMIN: quản lý địa điểm, đổi role user | 2.0 ✅, 2.1b ✅ | ⬜ |
 | F6 | Trang công khai: danh sách + tìm kiếm event | 2.3 ✅ (BE PR #7) | ✅ Xong (2026-12-08) |
 | F7 | Đặt vé, giữ chỗ, đếm ngược, thanh toán | **Mốc 3–4 chưa có** | ⏸ chờ BE |
@@ -91,13 +91,21 @@ Kiểm bằng Chrome headless + BE thật (organizer mới, tạo 12 sự kiện
 - [x] Phân trang `?page=` (đếm từ 1, 10 dòng/trang): bấm trang, F5, nút Trước đều đúng. Trạng thái rỗng có nút "Tạo sự kiện".
 - [x] `api/organizer.ts` có đủ endpoint ORGANIZER (dùng cho F4).
 
-## F4 – Tạo / sửa event
+## F4 – Tạo / sửa event ✅ (2026-12-08)
 
-- [ ] Form tạo: thông tin, chọn địa điểm (dropdown từ `/venues`), 1–3 thể loại, 3 mốc thời gian, danh sách hạng vé động.
-- [ ] Kiểm tra trên FE: `saleStartsAt < saleEndsAt <= startsAt`, `startsAt` ở tương lai (BE vẫn kiểm lại).
-- [ ] Trang chi tiết: thông tin + hạng vé (còn / tổng), nút Publish / Huỷ (có hộp xác nhận), ẩn nút không hợp lệ theo trạng thái.
-- [ ] Sửa: gửi `version`. Gặp `CONCURRENT_MODIFICATION` → báo "đã có người sửa", cho tải lại dữ liệu mới.
-- [ ] Thêm hạng vé, tăng/giảm số lượng (`QUANTITY_BELOW_SOLD` → báo rõ).
+Kiểm bằng Chrome headless + BE thật (organizer mới mỗi lần chạy), 26/26 đạt, không lỗi console:
+- [x] Form tạo `/organizer/events/new`: thông tin, địa điểm (dropdown từ `/venues`), 1–3 thể loại (chip), 3 mốc giờ VN,
+      hạng vé động (thêm/xoá, tối đa 10). Thẻ **xem trước** dùng đúng `EventCard` của trang công khai, cập nhật khi gõ.
+- [x] Kiểm trên FE theo `@Valid` của BE + `saleStartsAt < saleEndsAt <= startsAt`, mở bán/bắt đầu ở tương lai, tên hạng vé
+      không trùng (không phân biệt hoa thường). Lỗi hiện cạnh từng ô, con trỏ nhảy tới ô lỗi đầu tiên. Lỗi BE `VALIDATION_FAILED` cũng hiện cạnh ô.
+- [x] Giờ: ô `datetime-local` hiểu là giờ VN (`lib/datetime.ts`, D12). Đã kiểm: nhập 21:24 giờ VN → BE lưu 14:24Z.
+- [x] Trang `/organizer/events/:id`: thông tin, hạng vé (đã bán/tổng + thanh tiến độ), nút Sửa / Công bố / Huỷ / Trang công khai
+      ẩn-hiện theo luật BE (`eventRules.ts`). Công bố và Huỷ có hộp xác nhận (`<dialog>`, Esc đóng). Công bố bị khoá thì ghi lý do.
+- [x] Sửa `/organizer/events/:id/edit`: điền sẵn dữ liệu, gửi `version`. `CONCURRENT_MODIFICATION` → báo + nút "Tải bản mới nhất".
+      Sự kiện không còn sửa được (đã huỷ / đã tới giờ mở bán) → trang giải thích thay vì form.
+- [x] Thêm hạng vé (`TICKET_TYPE_NAME_DUPLICATED` → lỗi ở ô tên), đổi số lượng (+/−, gợi ý tổng mới, chặn dưới số đã bán trên FE,
+      `QUANTITY_BELOW_SOLD` → báo rõ). Sự kiện của organizer khác → "Không tìm thấy" (BE trả 404).
+- [x] `useApi` giữ dữ liệu cũ khi `reload()` (không nháy skeleton, không mất trạng thái đang mở) – D13.
 
 ## F5 – Quản trị
 

@@ -27,7 +27,7 @@ src/
   auth/        tokenStore (nơi duy nhất giữ token), session (refresh single-flight), AuthProvider + useAuth, validation
   lib/         hook và tiện ích dùng chung (useApi, theme, format ngày/số/tiền, labels)
   components/  component dùng lại nhiều trang (Layout, ErrorBox, FormField, AuthShell, icons, ...)
-  components/ui/  khối giao diện cơ bản: Button + buttonClass, Skeleton, Spinner
+  components/ui/  khối giao diện cơ bản: Button + buttonClass, fieldClass, Skeleton, Spinner
   pages/       mỗi màn hình một file <Tên>Page.tsx
   router.tsx   bảng định tuyến
 docs/          API.md (hợp đồng với BE), ROADMAP.md (việc cần làm), DECISIONS.md (quyết định kỹ thuật)
