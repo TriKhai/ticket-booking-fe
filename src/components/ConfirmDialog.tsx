@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { Button } from './ui/Button'
 
 type Props = {
@@ -20,6 +20,7 @@ type Props = {
  */
 export function ConfirmDialog({ open, title, children, confirmLabel, tone = 'primary', busy = false, onConfirm, onClose }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
+  const titleId = useId() // một trang có thể có nhiều hộp thoại: id phải khác nhau
 
   useEffect(() => {
     const dialog = ref.current
@@ -35,11 +36,11 @@ export function ConfirmDialog({ open, title, children, confirmLabel, tone = 'pri
       onCancel={(e) => {
         if (busy) e.preventDefault() // đang gửi thì không cho Esc đóng giữa chừng
       }}
-      aria-labelledby="confirm-title"
+      aria-labelledby={titleId}
       className="m-auto w-[min(28rem,calc(100%-2rem))] rounded-2xl bg-surface p-0 text-ink shadow-ticket ring-1 ring-line backdrop:bg-scrim backdrop:backdrop-blur-sm"
     >
       <div className="p-6">
-        <h2 id="confirm-title" className="text-xl font-extrabold tracking-tight">
+        <h2 id={titleId} className="text-xl font-extrabold tracking-tight">
           {title}
         </h2>
         <div className="mt-3 text-muted">{children}</div>
