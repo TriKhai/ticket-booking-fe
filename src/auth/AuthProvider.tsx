@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import { useNavigate } from 'react-router'
 import { authApi } from '../api/auth'
 import type { LoginRequest, RegisterRequest, TokenResponse, UserResponse } from '../api/types'
+import { loginPath } from './access'
 import { AuthContext, type AuthContextValue, type AuthStatus } from './authContext'
 import { refreshSession } from './session'
 import { tokenStore } from './tokenStore'
@@ -41,13 +42,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
-  // Phiên hết hạn giữa chừng (client.ts refresh thất bại) → về trang đăng nhập kèm lý do.
+  // Phiên hết hạn giữa chừng (client.ts refresh thất bại) → về trang đăng nhập kèm lý do,
+  // và nhớ trang đang đứng (?next=) để đăng nhập lại xong quay về đúng chỗ.
   useEffect(
     () =>
       tokenStore.onExpired(() => {
         setUser(null)
         setStatus('anonymous')
-        navigate('/login', { state: { reason: 'expired' } satisfies LoginRedirectState })
+        navigate(loginPath(window.location.pathname + window.location.search), {
+          state: { reason: 'expired' } satisfies LoginRedirectState,
+        })
       }),
     [navigate],
   )

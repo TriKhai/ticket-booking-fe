@@ -48,6 +48,7 @@ docs/          API.md (hợp đồng với BE), ROADMAP.md (việc cần làm), 
   Ô `datetime-local` → đổi sang ISO UTC trước khi gửi. Không tự cộng trừ múi giờ bằng tay.
 - **Tiền**: VND, số nguyên, hiển thị bằng `Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' })`.
 - **Phân quyền**: FE chỉ ẩn/hiện menu cho dễ dùng. BE mới là nơi chặn thật, nên không bao giờ coi việc ẩn nút là bảo mật.
+  Trang theo role: thêm route con vào nhóm `RequireRole` trong `router.tsx`, menu thêm vào `NAV_ITEMS` (`auth/access.ts`).
 - **Giao diện**: chữ tiếng Việt. Style bằng class Tailwind, không tạo file CSS mới (chỉ có `src/index.css`).
 - **Màu (D9)**: chỉ dùng màu của bộ token: `bg-paper`, `bg-surface`, `bg-sunken`, `text-ink`, `text-muted`, `border-line`,
   `bg-accent`/`text-on-accent`, `bg-stub`/`text-on-stub`, `danger`, `warn`. **Không** dùng màu Tailwind có sẵn (`slate-*`, `indigo-*`...)

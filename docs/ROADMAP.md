@@ -10,7 +10,7 @@ Gọi Claude làm một mục: `/feature F1`.
 | F0 | Khung dự án, quy trình, kiểm tra kết nối BE | Danh mục (2.1b) ✅ | ✅ Xong (2026-12-07) |
 | F1 | Đăng ký / đăng nhập / đăng xuất, tự refresh token | Auth (Mốc 1) ✅ | 🔄 chờ chạy thử trình duyệt |
 | U1 | Giao diện: bộ màu sáng/tối, component dùng chung, làm lại các trang hiện có | – | ✅ Xong (2026-12-08) |
-| F2 | Menu theo role, chặn trang theo role | F1 | ⬜ |
+| F2 | Menu theo role, chặn trang theo role | F1 | ✅ Xong (2026-12-08) |
 | F3 | ORGANIZER: danh sách event của tôi (phân trang) | 2.2 ✅ | ⬜ |
 | F4 | ORGANIZER: tạo / xem / sửa event, publish, huỷ, hạng vé | 2.2 ✅ | ⬜ |
 | F5 | ADMIN: quản lý địa điểm, đổi role user | 2.0 ✅, 2.1b ✅ | ⬜ |
@@ -60,11 +60,15 @@ Tiêu chí chấp nhận (✔ = đã kiểm bằng máy, 👀 = cần bạn ch�
 - [x] Kiểm bằng ảnh chụp Chrome headless: desktop + điện thoại (390px), sáng + tối, đã đăng nhập (giả lập API), lỗi form.
 - [x] Tôn trọng "giảm chuyển động" của hệ điều hành (`motion-reduce:`), focus bàn phím luôn thấy rõ.
 
-## F2 – Phân quyền giao diện
+## F2 – Phân quyền giao diện ✅ (2026-12-08)
 
-- [ ] Menu hiện theo role: CUSTOMER (trang chủ), ORGANIZER (+ Sự kiện của tôi), ADMIN (+ Quản trị).
-- [ ] Route guard: chưa đăng nhập → `/login?next=...`; sai role → trang "Không có quyền".
-- [ ] Sau khi đăng nhập quay lại đúng trang `next`.
+Kiểm bằng Chrome headless + BE thật (nhánh BE `develop`), 10/10 đạt:
+- [x] Menu theo role (`auth/access.ts` → `NAV_ITEMS`): mọi người (Trang chủ), ORGANIZER (+ Sự kiện của tôi),
+      ADMIN (+ Địa điểm, Người dùng). BE không có phân cấp role nên ADMIN **không** thấy menu ORGANIZER. Màn hẹp: menu thành hàng thứ 2.
+- [x] `RequireRole`: đang khôi phục phiên → chờ (F5 không bị đá ra); chưa đăng nhập → `/login?next=<trang + query>`;
+      sai role → trang "Không có quyền" ngay tại URL đó.
+- [x] Đăng nhập / đăng ký xong quay lại đúng `next` (giữ cả `?page=2`). Phiên hết hạn giữa chừng cũng nhớ `next`.
+- [x] `safeNext()` chặn open redirect (`next=//evil.example` → về `/`).
 
 ## F3 – Danh sách event của ORGANIZER
 
