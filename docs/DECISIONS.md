@@ -83,3 +83,21 @@ Chưa đăng nhập → `/login?next=...`. Sai role → render `ForbiddenPage` *
 để chỉ gửi khi bấm Tìm (không gọi API mỗi lần gõ phím).
 Mốc `from` (chỉ hiện sự kiện chưa diễn ra) chốt **một lần** bằng `useState(() => new Date().toISOString())`: tính trong render thì key đổi mỗi lần → gọi API vô hạn.
 **Đánh đổi:** URL dài hơn. `page` trên URL đếm từ 1 (cho người đọc), gửi BE thì trừ 1.
+
+## D12. Ô `datetime-local` luôn hiểu là giờ Việt Nam (2026-12-08, F4)
+
+**Bối cảnh:** `<input type="datetime-local">` trả chuỗi không múi giờ (`2026-12-19T21:00`). `new Date(chuỗi)` hiểu theo múi giờ **của máy**:
+organizer đang ở nước ngoài (hoặc máy để sai múi giờ) sẽ tạo sự kiện lệch giờ. Sự kiện diễn ra ở Việt Nam nên giờ nhập phải là giờ VN.
+**Chọn:** `lib/datetime.ts`: `fromVnInput` gắn `+07:00` rồi `toISOString()` (VN không có giờ mùa hè nên +07:00 luôn đúng);
+`toVnInput` dùng `Intl.DateTimeFormat` với `timeZone: 'Asia/Ho_Chi_Minh'` để điền ngược khi sửa. Không tự cộng trừ giờ bằng tay.
+Nhãn form ghi rõ "Giờ Việt Nam (GMT+7)".
+**Đánh đổi:** Nếu sau này có sự kiện ở múi giờ khác thì phải lưu múi giờ theo địa điểm (BE chưa có).
+
+## D13. `useApi` giữ dữ liệu cũ khi tải lại (2026-12-08, F4)
+
+**Bối cảnh:** Trang quản lý sự kiện gọi `reload()` sau mỗi thao tác (công bố, thêm hạng vé...). Trước đây `reload` đưa trạng thái về
+`loading` → trang nháy về skeleton và mọi component con bị unmount (hộp thoại, form đang mở mất trạng thái).
+**Chọn:** reload cùng `key` mà lần trước thành công thì vẫn trả `success` + dữ liệu cũ, kèm `refreshing: true`, tới khi dữ liệu mới về
+(stale-while-revalidate). Đổi `key` (sang trang khác, đổi bộ lọc) thì vẫn `loading` như cũ để không hiện nhầm dữ liệu của key khác.
+**Đánh đổi:** Có vài trăm ms hiện số cũ sau thao tác; chấp nhận vì luôn có thông báo thành công ngay.
+

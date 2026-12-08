@@ -1,14 +1,32 @@
-import { useId, useState, type InputHTMLAttributes } from 'react'
+import { useId, useState, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
 import { IconEye, IconEyeOff } from './icons'
+import { fieldClass } from './ui/fieldClass'
 
-type Props = Omit<InputHTMLAttributes<HTMLInputElement>, 'onChange' | 'value'> & {
-  label: string
-  value: string
-  onChange: (value: string) => void
-  error?: string
-  /** Gợi ý dưới ô (vd "Từ 8 đến 72 ký tự"). Có lỗi thì lỗi hiện thay chỗ gợi ý. */
-  hint?: string
+type ShellProps = { id: string; label: string; error?: string; hint?: string; className?: string; children: ReactNode }
+
+/** Nhãn + ô + dòng gợi ý/lỗi. Lỗi thay chỗ gợi ý, cùng id nên aria-describedby luôn trỏ đúng dòng đang hiện. */
+function FieldShell({ id, label, error, hint, className = '', children }: ShellProps) {
+  const message = error ?? hint
+  return (
+    <div className={className}>
+      <label htmlFor={id} className="mb-1.5 block text-sm font-semibold">
+        {label}
+      </label>
+      {children}
+      {message && (
+        <p id={`${id}-message`} className={`mt-1.5 text-sm ${error ? 'text-danger' : 'text-muted'}`}>
+          {message}
+        </p>
+      )}
+    </div>
+  )
 }
+
+const describedBy = (id: string, error?: string, hint?: string) => (error ?? hint ? `${id}-message` : undefined)
+
+type Common = { label: string; value: string; onChange: (value: string) => void; error?: string; hint?: string }
+
+type Props = Omit<InputHTMLAttributes<HTMLInputElement>, 'onChange' | 'value'> & Common
 
 /**
  * Ô nhập có nhãn + gợi ý / lỗi bên dưới. Dùng chung cho mọi form (đăng nhập, đăng ký, tạo sự kiện...).
@@ -16,16 +34,11 @@ type Props = Omit<InputHTMLAttributes<HTMLInputElement>, 'onChange' | 'value'> &
  */
 export function FormField({ label, value, onChange, error, hint, type = 'text', className = '', ...inputProps }: Props) {
   const id = useId()
-  const messageId = `${id}-message`
   const [revealed, setRevealed] = useState(false)
   const isPassword = type === 'password'
-  const message = error ?? hint
 
   return (
-    <div className={className}>
-      <label htmlFor={id} className="mb-1.5 block text-sm font-semibold">
-        {label}
-      </label>
+    <FieldShell id={id} label={label} error={error} hint={hint} className={className}>
       <div className="relative">
         <input
           id={id}
@@ -33,14 +46,8 @@ export function FormField({ label, value, onChange, error, hint, type = 'text', 
           value={value}
           onChange={(e) => onChange(e.target.value)}
           aria-invalid={error ? true : undefined}
-          aria-describedby={message ? messageId : undefined}
-          className={`h-11 w-full rounded-lg border bg-surface px-3.5 text-[0.9375rem] text-ink transition-[border-color,box-shadow] outline-none placeholder:text-muted/70 focus:ring-4 ${
-            isPassword ? 'pr-11' : ''
-          } ${
-            error
-              ? 'border-danger focus:ring-danger/15'
-              : 'border-line hover:border-muted/50 focus:border-accent focus:ring-accent/15'
-          }`}
+          aria-describedby={describedBy(id, error, hint)}
+          className={`h-11 ${fieldClass(error)} ${isPassword ? 'pr-11' : ''}`}
           {...inputProps}
         />
         {isPassword && (
@@ -55,11 +62,49 @@ export function FormField({ label, value, onChange, error, hint, type = 'text', 
           </button>
         )}
       </div>
-      {message && (
-        <p id={messageId} className={`mt-1.5 text-sm ${error ? 'text-danger' : 'text-muted'}`}>
-          {message}
-        </p>
-      )}
-    </div>
+    </FieldShell>
+  )
+}
+
+type TextAreaProps = Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'onChange' | 'value'> & Common
+
+/** Ô nhập nhiều dòng (mô tả sự kiện). */
+export function TextAreaField({ label, value, onChange, error, hint, className = '', rows = 5, ...props }: TextAreaProps) {
+  const id = useId()
+  return (
+    <FieldShell id={id} label={label} error={error} hint={hint} className={className}>
+      <textarea
+        id={id}
+        rows={rows}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={describedBy(id, error, hint)}
+        className={`py-2.5 leading-relaxed ${fieldClass(error)}`}
+        {...props}
+      />
+    </FieldShell>
+  )
+}
+
+type SelectProps = Omit<SelectHTMLAttributes<HTMLSelectElement>, 'onChange' | 'value'> & Common & { children: ReactNode }
+
+/** Ô chọn (địa điểm, role...). */
+export function SelectField({ label, value, onChange, error, hint, className = '', children, ...props }: SelectProps) {
+  const id = useId()
+  return (
+    <FieldShell id={id} label={label} error={error} hint={hint} className={className}>
+      <select
+        id={id}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={describedBy(id, error, hint)}
+        className={`h-11 ${fieldClass(error)}`}
+        {...props}
+      >
+        {children}
+      </select>
+    </FieldShell>
   )
 }
