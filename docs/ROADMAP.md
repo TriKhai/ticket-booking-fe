@@ -1,6 +1,7 @@
 # Roadmap FE
 
-Mỗi mục làm trên một nhánh `feature/<mã>-<tên>`. Xong mục nào commit mục đó trên nhánh của nó, rồi merge vào `main` (`git switch main && git merge --no-ff feature/...`) và push lên GitHub.
+Mỗi mục làm trên một nhánh `feature/<mã>-<tên>` tách từ `develop`. Xong mục nào commit mục đó, rồi `git push -u origin <nhánh>` và mở PR vào `develop`
+(giống repo BE). Xong một mốc thì PR `develop` → `main`. Repo: GitHub `ticket-booking-fe` (đưa lên 2026-12-08).
 "Xong" nghĩa là: đạt mọi tiêu chí chấp nhận, `npm run check` xanh, đã chạy thử với BE thật.
 Gọi Claude làm một mục: `/feature F1`.
 
@@ -13,7 +14,7 @@ Gọi Claude làm một mục: `/feature F1`.
 | F3 | ORGANIZER: danh sách event của tôi (phân trang) | 2.2 ✅ | ⬜ |
 | F4 | ORGANIZER: tạo / xem / sửa event, publish, huỷ, hạng vé | 2.2 ✅ | ⬜ |
 | F5 | ADMIN: quản lý địa điểm, đổi role user | 2.0 ✅, 2.1b ✅ | ⬜ |
-| F6 | Trang công khai: danh sách + tìm kiếm event | **2.3 chưa có** | ⏸ chờ BE |
+| F6 | Trang công khai: danh sách + tìm kiếm event | 2.3 ✅ (BE PR #7) | ⬜ |
 | F7 | Đặt vé, giữ chỗ, đếm ngược, thanh toán | **Mốc 3–4 chưa có** | ⏸ chờ BE |
 | F8 | Vé QR của tôi, màn soát vé cho STAFF | **Mốc 5, 2.5 chưa có** | ⏸ chờ BE |
 
@@ -92,7 +93,7 @@ Tiêu chí chấp nhận (✔ = đã kiểm bằng máy, 👀 = cần bạn ch�
 | B1 | `GlobalExceptionHandler.java` dòng 37: `AccessDeniedExceptionxong ro.class` gõ nhầm → BE không compile | Không chạy được BE | ✅ đã sửa (2026-12-07) |
 | B2 | `UserResponse.createAt` → `createdAt` | Tên field sai chính tả lộ ra API | ⬜ |
 | B3 | `GET /admin/users?q=` (tìm user theo email, phân trang) | F5 đổi role mà không phải biết id | ⬜ |
-| B4 | API công khai liệt kê / tìm event (Task 2.3) | F6 | ⬜ |
+| B4 | API công khai liệt kê / tìm event (Task 2.3) | F6 | ✅ BE PR #7 |
 | B5 | Refresh token qua cookie `HttpOnly` thay vì body JSON (Mốc 7) | JS không đọc được refresh token → XSS không lấy được phiên 7 ngày (xem D5) | ⬜ |
 | B6 | JWT hết hạn/sai → 401 **body rỗng** (chỉ header `WWW-Authenticate`). Nên thêm `AuthenticationEntryPoint` trả ProblemDetail có `code` (vd `TOKEN_EXPIRED`) | Mọi lỗi cùng một định dạng; FE hiện tại đành nhận diện bằng status 401 | ⬜ |
 | B7 | `SecurityConfig`: dòng `GET /api/v1/events/**` bị khai báo 2 lần (dòng cũ chưa xoá khi thêm venues/categories) | Dọn code, không ảnh hưởng chạy | ⬜ |

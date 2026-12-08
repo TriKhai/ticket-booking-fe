@@ -8,7 +8,7 @@ Frontend React cho hệ thống đặt vé sự kiện. BE là Spring Boot ở r
 | Lệnh | Việc |
 |---|---|
 | `nvm use` | Dùng Node 22 (theo `.nvmrc`). React Router 8 cần Node ≥ 22.22 |
-| `npm run dev` | Dev server http://localhost:5173, proxy `/api` → http://localhost:8080 |
+| `npm run dev` | Dev server http://localhost:5173, proxy `/api` → http://localhost:8080 (đổi bằng `BE_URL=http://localhost:8081 npm run dev`) |
 | `npm run check` | **Cổng chất lượng**: `tsc -b` + `oxlint` + `vite build`. Phải xanh trước khi báo xong |
 | `npm run typecheck` / `npm run lint` | Chạy riêng từng bước |
 | `cd ../ticket-booking && ./run.sh` | Chạy BE (Postgres, Redis, Mailpit qua Docker + Spring Boot) |
@@ -72,16 +72,19 @@ docs/          API.md (hợp đồng với BE), ROADMAP.md (việc cần làm), 
 - ORGANIZER truy cập event không phải của mình → **404** (không phải 403).
 - Sửa event phải gửi `version` lấy từ lần đọc trước. Sai version → 409 `CONCURRENT_MODIFICATION` → bảo người dùng tải lại.
 - `UserResponse` có field tên `createAt` (BE đặt thiếu chữ d). Giữ nguyên cho tới khi BE sửa.
-- BE **không bật CORS**. Dev đi qua Vite proxy. Chưa có API công khai liệt kê event (chờ BE Task 2.3).
+- BE **không bật CORS**. Dev đi qua Vite proxy.
+- API công khai `GET /events` chỉ trả event `PUBLISHED`; chi tiết event DRAFT/CANCELLED → 404. Sắp xếp chỉ nhận `startsAt`, `createdAt`, `title` (khác → 400 `INVALID_PARAMETER`). `size` tối đa 50.
 
 ## Quy trình làm việc (bắt buộc)
 
-1. Việc cần làm nằm trong `docs/ROADMAP.md`. Mỗi lần làm **một** mục, trên nhánh `feature/<mã>-<tên>` (vd `feature/f1-auth`).
+1. Việc cần làm nằm trong `docs/ROADMAP.md`. Mỗi lần làm **một** mục, trên nhánh `feature/<mã>-<tên>` (vd `feature/f1-auth`)
+   tách từ `develop` (giống repo BE: `feature/*` → PR → `develop` → PR → `main` khi xong một mốc).
 2. Mục lớn (nhiều file, có quyết định kỹ thuật): **lập kế hoạch trước** (file sẽ sửa, luồng dữ liệu, rủi ro),
    chờ người dùng đồng ý rồi mới viết code.
 3. Viết code theo quy ước trên. Có quyết định kỹ thuật mới thì ghi vào `docs/DECISIONS.md`.
 4. Chạy `npm run check` cho tới khi xanh. Luồng có gọi BE thì chạy thử thật (BE bật) hoặc nói rõ là chưa chạy thử.
 5. Cập nhật `docs/ROADMAP.md` (đánh dấu xong, ghi chú) và `docs/API.md` nếu dùng thêm endpoint.
 6. Báo cáo: đã làm gì, đã kiểm chứng thế nào, còn gì chưa làm.
-   **Xong mục nào commit mục đó** trên nhánh của nó (`feat(fe-auth): ...`, `fix(fe-events): ...`). Push / merge vào `main` khi người dùng bảo.
+   **Xong mục nào commit mục đó** trên nhánh của nó (`feat(fe-auth): ...`, `fix(fe-events): ...`).
+   Người dùng tự `git push` và mở PR vào `develop` trên GitHub. Claude không push, không merge.
 7. BE thiếu API hoặc có bug: **không sửa BE từ repo này**, ghi vào mục "Cần BE" trong `docs/ROADMAP.md` và báo người dùng.
