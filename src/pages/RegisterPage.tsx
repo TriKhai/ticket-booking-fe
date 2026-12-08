@@ -3,8 +3,10 @@ import { Link, Navigate, useNavigate } from 'react-router'
 import { toApiError, type ApiError } from '../api/client'
 import { useAuth } from '../auth/authContext'
 import { validateRegister, type FieldErrors } from '../auth/validation'
+import { AuthShell } from '../components/AuthShell'
 import { ErrorBox } from '../components/ErrorBox'
 import { FormField } from '../components/FormField'
+import { Button } from '../components/ui/Button'
 
 /** Đăng ký luôn tạo tài khoản CUSTOMER (BE không nhận field role). BE trả token luôn nên đăng ký xong là đăng nhập. */
 export function RegisterPage() {
@@ -42,19 +44,30 @@ export function RegisterPage() {
   }
 
   return (
-    <div className="mx-auto max-w-sm">
-      <h1 className="mb-6 text-2xl font-bold">Đăng ký</h1>
-
+    <AuthShell
+      title="Tạo tài khoản"
+      subtitle="Miễn phí. Tạo xong là bạn đăng nhập luôn."
+      stubText="Tấm vé đầu tiên của bạn bắt đầu từ đây."
+      footer={
+        <>
+          Đã có tài khoản?{' '}
+          <Link to="/login" className="font-semibold text-accent hover:underline">
+            Đăng nhập
+          </Link>
+        </>
+      }
+    >
       {error && (
-        <div className="mb-4">
+        <div className="mb-6">
           <ErrorBox error={error} />
         </div>
       )}
 
-      <form onSubmit={handleSubmit} noValidate className="space-y-4">
+      <form onSubmit={handleSubmit} noValidate className="space-y-5">
         <FormField
           label="Họ tên"
           autoComplete="name"
+          placeholder="Nguyễn Văn An"
           value={form.fullName}
           onChange={(fullName) => setForm({ ...form, fullName })}
           error={fieldErrors.fullName}
@@ -63,33 +76,24 @@ export function RegisterPage() {
           label="Email"
           type="email"
           autoComplete="email"
+          placeholder="ban@vidu.com"
           value={form.email}
           onChange={(email) => setForm({ ...form, email })}
           error={fieldErrors.email}
         />
         <FormField
-          label="Mật khẩu (8–72 ký tự)"
+          label="Mật khẩu"
           type="password"
           autoComplete="new-password"
+          hint="Từ 8 đến 72 ký tự."
           value={form.password}
           onChange={(password) => setForm({ ...form, password })}
           error={fieldErrors.password}
         />
-        <button
-          type="submit"
-          disabled={submitting}
-          className="w-full rounded-md bg-indigo-600 px-4 py-2 font-medium text-white hover:bg-indigo-700 disabled:opacity-60"
-        >
-          {submitting ? 'Đang tạo tài khoản...' : 'Đăng ký'}
-        </button>
+        <Button type="submit" block loading={submitting} className="mt-2">
+          {submitting ? 'Đang tạo tài khoản...' : 'Tạo tài khoản'}
+        </Button>
       </form>
-
-      <p className="mt-4 text-center text-sm text-slate-600">
-        Đã có tài khoản?{' '}
-        <Link to="/login" className="text-indigo-700 hover:underline">
-          Đăng nhập
-        </Link>
-      </p>
-    </div>
+    </AuthShell>
   )
 }

@@ -4,8 +4,10 @@ import { toApiError, type ApiError } from '../api/client'
 import { useAuth } from '../auth/authContext'
 import type { LoginRedirectState } from '../auth/AuthProvider'
 import { validateLogin, type FieldErrors } from '../auth/validation'
+import { AuthShell } from '../components/AuthShell'
 import { ErrorBox } from '../components/ErrorBox'
 import { FormField } from '../components/FormField'
+import { Button } from '../components/ui/Button'
 
 export function LoginPage() {
   const { status, login } = useAuth()
@@ -41,25 +43,36 @@ export function LoginPage() {
   }
 
   return (
-    <div className="mx-auto max-w-sm">
-      <h1 className="mb-6 text-2xl font-bold">Đăng nhập</h1>
-
+    <AuthShell
+      title="Đăng nhập"
+      subtitle="Dùng email và mật khẩu bạn đã đăng ký."
+      stubText="Mừng bạn quay lại. Chỗ ngồi vẫn đang chờ."
+      footer={
+        <>
+          Chưa có tài khoản?{' '}
+          <Link to="/register" className="font-semibold text-accent hover:underline">
+            Tạo tài khoản
+          </Link>
+        </>
+      }
+    >
       {sessionExpired && !error && (
-        <p className="mb-4 rounded-md bg-amber-50 p-3 text-sm text-amber-800">
-          Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.
+        <p role="status" className="mb-6 rounded-xl bg-warn-soft px-4 py-3 text-sm text-warn">
+          Phiên đăng nhập đã hết hạn. Đăng nhập lại để tiếp tục.
         </p>
       )}
       {error && (
-        <div className="mb-4">
+        <div className="mb-6">
           <ErrorBox error={error} />
         </div>
       )}
 
-      <form onSubmit={handleSubmit} noValidate className="space-y-4">
+      <form onSubmit={handleSubmit} noValidate className="space-y-5">
         <FormField
           label="Email"
           type="email"
           autoComplete="email"
+          placeholder="ban@vidu.com"
           value={form.email}
           onChange={(email) => setForm({ ...form, email })}
           error={fieldErrors.email}
@@ -72,21 +85,10 @@ export function LoginPage() {
           onChange={(password) => setForm({ ...form, password })}
           error={fieldErrors.password}
         />
-        <button
-          type="submit"
-          disabled={submitting}
-          className="w-full rounded-md bg-indigo-600 px-4 py-2 font-medium text-white hover:bg-indigo-700 disabled:opacity-60"
-        >
+        <Button type="submit" block loading={submitting} className="mt-2">
           {submitting ? 'Đang đăng nhập...' : 'Đăng nhập'}
-        </button>
+        </Button>
       </form>
-
-      <p className="mt-4 text-center text-sm text-slate-600">
-        Chưa có tài khoản?{' '}
-        <Link to="/register" className="text-indigo-700 hover:underline">
-          Đăng ký
-        </Link>
-      </p>
-    </div>
+    </AuthShell>
   )
 }

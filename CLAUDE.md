@@ -15,7 +15,7 @@ Frontend React cho hệ thống đặt vé sự kiện. BE là Spring Boot ở r
 
 ## Stack (cố ý gọn nhẹ)
 
-Vite 8 · React 19 · TypeScript 7 · React Router 8 (data router: `createBrowserRouter`) · Tailwind CSS 4 · oxlint.
+Vite 8 · React 19 · TypeScript 7 · React Router 8 (data router: `createBrowserRouter`) · Tailwind CSS 4 · oxlint. Font hệ thống.
 Gọi API bằng `fetch` + `useState` (qua `useApi`), không dùng axios / React Query / Redux / UI kit.
 **Không thêm dependency mới khi chưa hỏi người dùng.** Cần thì nêu lý do và phương án không cần thư viện.
 
@@ -25,8 +25,9 @@ Gọi API bằng `fetch` + `useState` (qua `useApi`), không dùng axios / React
 src/
   api/         http.ts (fetch thô + ApiError), client.ts (request: gắn token, tự refresh), types.ts (khớp DTO BE), <module>.ts
   auth/        tokenStore (nơi duy nhất giữ token), session (refresh single-flight), AuthProvider + useAuth, validation
-  lib/         hook và tiện ích dùng chung (useApi, format ngày/tiền, ...)
-  components/  component dùng lại nhiều trang (Layout, ErrorBox, ...)
+  lib/         hook và tiện ích dùng chung (useApi, theme, format ngày/số/tiền, labels)
+  components/  component dùng lại nhiều trang (Layout, ErrorBox, FormField, AuthShell, icons, ...)
+  components/ui/  khối giao diện cơ bản: Button + buttonClass, Skeleton, Spinner
   pages/       mỗi màn hình một file <Tên>Page.tsx
   router.tsx   bảng định tuyến
 docs/          API.md (hợp đồng với BE), ROADMAP.md (việc cần làm), DECISIONS.md (quyết định kỹ thuật)
@@ -48,6 +49,13 @@ docs/          API.md (hợp đồng với BE), ROADMAP.md (việc cần làm), 
 - **Tiền**: VND, số nguyên, hiển thị bằng `Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' })`.
 - **Phân quyền**: FE chỉ ẩn/hiện menu cho dễ dùng. BE mới là nơi chặn thật, nên không bao giờ coi việc ẩn nút là bảo mật.
 - **Giao diện**: chữ tiếng Việt. Style bằng class Tailwind, không tạo file CSS mới (chỉ có `src/index.css`).
+- **Màu (D9)**: chỉ dùng màu của bộ token: `bg-paper`, `bg-surface`, `bg-sunken`, `text-ink`, `text-muted`, `border-line`,
+  `bg-accent`/`text-on-accent`, `bg-stub`/`text-on-stub`, `danger`, `warn`. **Không** dùng màu Tailwind có sẵn (`slate-*`, `indigo-*`...)
+  vì chúng không tự đổi khi sang chế độ tối. Cần màu mới thì thêm biến vào cả `:root` và `.dark` trong `index.css`.
+- **Nút**: `<Button>` cho hành động, `<Link className={buttonClass()}>` cho điều hướng. Đang gửi: `<Button loading>`.
+- **Đang tải**: dùng `<Skeleton>` có kích thước gần đúng nội dung thật, không dùng chữ "Đang tải...".
+- **Icon**: thêm vào `components/icons.tsx` (SVG nét, `currentColor`). Nút chỉ có icon phải có `aria-label`.
+- **Chuyển động**: hạn chế; mọi animation chạy tự động phải có `motion-reduce:animate-none`.
 - Component là function + named export (`export function HomePage`). TypeScript strict, không `any`, không `// @ts-ignore`.
 - Không để lại `console.log`. Không đưa token vào URL hay log.
 
@@ -74,6 +82,6 @@ docs/          API.md (hợp đồng với BE), ROADMAP.md (việc cần làm), 
 3. Viết code theo quy ước trên. Có quyết định kỹ thuật mới thì ghi vào `docs/DECISIONS.md`.
 4. Chạy `npm run check` cho tới khi xanh. Luồng có gọi BE thì chạy thử thật (BE bật) hoặc nói rõ là chưa chạy thử.
 5. Cập nhật `docs/ROADMAP.md` (đánh dấu xong, ghi chú) và `docs/API.md` nếu dùng thêm endpoint.
-6. Báo cáo: đã làm gì, đã kiểm chứng thế nào, còn gì chưa làm. Đề xuất commit message
-   (`feat(fe-auth): ...`, `fix(fe-events): ...`). **Không tự commit/push khi chưa được bảo.**
+6. Báo cáo: đã làm gì, đã kiểm chứng thế nào, còn gì chưa làm.
+   **Xong mục nào commit mục đó** trên nhánh của nó (`feat(fe-auth): ...`, `fix(fe-events): ...`). Push / merge vào `main` khi người dùng bảo.
 7. BE thiếu API hoặc có bug: **không sửa BE từ repo này**, ghi vào mục "Cần BE" trong `docs/ROADMAP.md` và báo người dùng.

@@ -52,3 +52,17 @@ Mỗi quyết định: bối cảnh → chọn gì → đánh đổi. Không xo�
 
 **Bối cảnh:** `client.ts` cần gọi `refreshSession()`, mà `session.ts` lại cần gửi `/auth/refresh` → import vòng tròn.
 **Chọn:** `http.ts` (fetch + `ApiError`, không biết gì về đăng nhập) ← `auth/session.ts` ← `client.ts` ← `api/<module>.ts`. Phụ thuộc đi một chiều. `client.ts` re-export `ApiError`, `toApiError` để đường import cũ không đổi.
+
+## D9. Giao diện: biến màu CSS + lớp `.dark`, font hệ thống, component UI tự viết (2026-12-08, U1)
+
+**Bối cảnh:** Cần giao diện chuyên nghiệp hơn, có chế độ sáng và tối, nhưng vẫn giữ stack gọn (D2): không UI kit, không thêm dependency.
+**Chọn:**
+- Màu khai báo **một lần** bằng biến CSS (`--c-surface`, `--c-ink`, `--c-accent`...) trong `index.css`; lớp `.dark` trên `<html>` đổi giá trị biến.
+  Tailwind 4 `@theme inline` biến chúng thành class (`bg-surface`, `text-muted`...). Component không phải viết `dark:` ở mọi chỗ.
+- Biến thể `dark:` được định nghĩa lại theo lớp `.dark` (`@custom-variant`), không theo `prefers-color-scheme`, để người dùng chọn được.
+- Lựa chọn lưu `localStorage['tb.theme']`; chưa chọn thì theo hệ điều hành (và đổi theo khi hệ điều hành đổi). Script nhỏ trong `index.html`
+  đặt lớp `.dark` **trước khi React chạy** để không nháy trắng. Hook `useTheme()` dùng `useSyncExternalStore` đọc lớp đó.
+- Font hệ thống (người dùng chọn): không tải gì, hiện đủ dấu tiếng Việt. Cá tính đến từ độ đậm (extrabold) và hình tấm vé.
+- Component UI tự viết trong `components/ui/`. `buttonClass()` tách khỏi `Button` để `<Link>` trông như nút mà không lồng `<a>` trong `<button>`.
+**Đánh đổi:** Phải tự giữ độ tương phản cho cả 2 bộ màu (đã kiểm: chữ phụ trên nền ≥ 5.7:1, nút chính ≥ 4.9:1; ở chế độ tối nút hồng sáng dùng chữ tối
+vì chữ trắng chỉ đạt khoảng 2.9:1). Font hệ thống trông khác nhau đôi chút giữa Windows / macOS / Linux.

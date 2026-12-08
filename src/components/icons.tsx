@@ -1,0 +1,144 @@
+import type { ReactNode, SVGProps } from 'react'
+
+/**
+ * Bộ icon nét (stroke) tự vẽ bằng SVG, không cần thư viện icon.
+ * Icon kế thừa màu chữ (`currentColor`) và cỡ theo class, vd <IconSun className="size-5" />.
+ * Mặc định aria-hidden: icon chỉ để trang trí; nút chỉ có icon thì phải tự đặt aria-label cho nút.
+ */
+type IconProps = SVGProps<SVGSVGElement>
+
+function Icon({ children, ...props }: IconProps & { children: ReactNode }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      {...props}
+    >
+      {children}
+    </svg>
+  )
+}
+
+export const IconSun = (p: IconProps) => (
+  <Icon {...p}>
+    <circle cx="12" cy="12" r="4" />
+    <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+  </Icon>
+)
+
+export const IconMoon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+  </Icon>
+)
+
+export const IconEye = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
+    <circle cx="12" cy="12" r="3" />
+  </Icon>
+)
+
+export const IconEyeOff = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M10.7 5.1A9.8 9.8 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-2.4 3.3M6.6 6.6C3.7 8.4 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6" />
+    <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2M3 3l18 18" />
+  </Icon>
+)
+
+export const IconLogOut = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />
+  </Icon>
+)
+
+export const IconAlert = (p: IconProps) => (
+  <Icon {...p}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 7.5v5M12 16h.01" />
+  </Icon>
+)
+
+export const IconMapPin = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z" />
+    <circle cx="12" cy="10" r="3" />
+  </Icon>
+)
+
+export const IconSeat = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M6 11V6a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v5" />
+    <path d="M4 11h16v4H4zM6 15v5M18 15v5" />
+  </Icon>
+)
+
+export const IconChevronDown = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M6 9l6 6 6-6" />
+  </Icon>
+)
+
+export const IconTicket = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4z" />
+    <path d="M15 6v2M15 11v2M15 16v2" />
+  </Icon>
+)
+
+// ---------- Icon theo thể loại (mã CategoryResponse.code của BE) ----------
+
+const IconConcert = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M9 18V5l12-2v13" />
+    <circle cx="6" cy="18" r="3" />
+    <circle cx="18" cy="16" r="3" />
+  </Icon>
+)
+
+const IconFestival = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M4 22V4M4 4h13l-2.5 4L17 12H4" />
+    <path d="M19 15l.7 1.6 1.8.2-1.4 1.2.4 1.8-1.5-.9-1.5.9.4-1.8-1.4-1.2 1.8-.2z" />
+  </Icon>
+)
+
+const IconTheater = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M4 4h16v7a8 8 0 0 1-16 0z" />
+    <path d="M8.5 9h1.5M14 9h1.5M9 14a3.5 3.5 0 0 0 6 0" />
+  </Icon>
+)
+
+const IconSport = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z" />
+    <path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4" />
+  </Icon>
+)
+
+const IconWorkshop = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M2 4h20M4 4v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V4M12 16v5M8 21h8" />
+    <path d="M8 12l3-3 2 2 3-3" />
+  </Icon>
+)
+
+const CATEGORY_ICONS: Record<string, (p: IconProps) => ReactNode> = {
+  CONCERT: IconConcert,
+  FESTIVAL: IconFestival,
+  THEATER: IconTheater,
+  SPORT: IconSport,
+  WORKSHOP: IconWorkshop,
+}
+
+/** BE thêm thể loại mới mà FE chưa có icon → dùng icon vé. */
+export function CategoryIcon({ code, ...props }: IconProps & { code: string }) {
+  const Component = CATEGORY_ICONS[code] ?? IconTicket
+  return <Component {...props} />
+}
