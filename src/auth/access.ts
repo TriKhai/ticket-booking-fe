@@ -20,6 +20,7 @@ export type NavItem = {
 
 export const NAV_ITEMS: NavItem[] = [
   { to: '/', label: 'Trang chủ', end: true },
+  { to: '/events', label: 'Sự kiện' },
   { to: '/organizer/events', label: 'Sự kiện của tôi', roles: ['ORGANIZER'] },
   { to: '/admin/venues', label: 'Địa điểm', roles: ['ADMIN'] },
   { to: '/admin/users', label: 'Người dùng', roles: ['ADMIN'] },

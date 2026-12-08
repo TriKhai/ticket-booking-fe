@@ -124,3 +124,48 @@ export type OrganizerEventSummary = {
 
 /** delta > 0: thêm vé, delta < 0: bớt vé (không thấp hơn số đã bán), khác 0. */
 export type QuantityChangeRequest = { delta: number }
+
+// ---------- Sự kiện công khai (event/PublicEventController, F6) ----------
+/** EventSummary.java: một dòng trong kết quả tìm kiếm. Chỉ event PUBLISHED. */
+export type EventSummary = {
+  id: Uuid
+  title: string
+  venueName: string
+  city: string
+  startsAt: IsoInstant
+  /** Giá thấp nhất trong các hạng vé; null nếu chưa có hạng vé. */
+  minPrice: number | null
+  /** saleStartsAt <= bây giờ < saleEndsAt (BE tính lúc trả về). */
+  onSale: boolean
+}
+
+/** PublicEventDetail.java: không có version, organizerId, status (công chúng không cần biết). */
+export type PublicEventDetail = {
+  id: Uuid
+  title: string
+  description: string | null
+  venue: VenueResponse
+  categories: string[] // mã thể loại
+  startsAt: IsoInstant
+  saleStartsAt: IsoInstant
+  saleEndsAt: IsoInstant
+  onSale: boolean
+  ticketTypes: TicketTypeResponse[] // BE sắp theo giá tăng dần
+}
+
+/** Query của GET /events (EventSearchCriteriaConverter.java). Field bỏ trống = không lọc. */
+export type EventSearchParams = {
+  q?: string
+  city?: string
+  venueId?: Uuid
+  categoryCodes?: string[]
+  from?: IsoInstant
+  to?: IsoInstant
+  priceFrom?: number
+  priceTo?: number
+  onlyAvailable?: boolean
+  page?: number
+  size?: number // BE giới hạn tối đa 50
+  /** Chỉ startsAt | createdAt | title (EventSorts.java), vd "startsAt,asc". */
+  sort?: string
+}

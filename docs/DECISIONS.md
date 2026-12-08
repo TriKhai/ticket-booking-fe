@@ -74,3 +74,12 @@ vì chữ trắng chỉ đạt khoảng 2.9:1). Font hệ thống trông khác n
 Chưa đăng nhập → `/login?next=...`. Sai role → render `ForbiddenPage` **không đổi URL** (người dùng biết rõ trang nào bị chặn, F5 vẫn thấy lý do).
 `next` chỉ nhận đường dẫn nội bộ (`safeNext`) để tránh open redirect.
 **Đánh đổi:** Không dùng `loader` của data router để chặn (chặn trước khi render) vì trạng thái đăng nhập nằm trong React Context, loader không đọc được. Khi nào chuyển dữ liệu sang loader thì xem lại.
+
+## D11. Bộ lọc danh sách nằm trên URL, không trong useState (2026-12-08, F6)
+
+**Bối cảnh:** Trang `/events` có 7 tham số lọc + trang. Để trong `useState` thì F5 mất, nút Back không quay lại bộ lọc trước, không gửi link được.
+**Chọn:** `useSearchParams` là nguồn sự thật duy nhất. Đổi bộ lọc = `setSearchParams` (đưa về trang 1). Đọc URL → tham số API → key của `useApi`
+(`events?…`), nên đổi URL là tự gọi lại API, request cũ bị huỷ (D4). Ô tìm kiếm là input không điều khiển (`defaultValue`) + `key={q}`
+để chỉ gửi khi bấm Tìm (không gọi API mỗi lần gõ phím).
+Mốc `from` (chỉ hiện sự kiện chưa diễn ra) chốt **một lần** bằng `useState(() => new Date().toISOString())`: tính trong render thì key đổi mỗi lần → gọi API vô hạn.
+**Đánh đổi:** URL dài hơn. `page` trên URL đếm từ 1 (cho người đọc), gửi BE thì trừ 1.

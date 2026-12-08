@@ -14,7 +14,7 @@ Gọi Claude làm một mục: `/feature F1`.
 | F3 | ORGANIZER: danh sách event của tôi (phân trang) | 2.2 ✅ | ⬜ |
 | F4 | ORGANIZER: tạo / xem / sửa event, publish, huỷ, hạng vé | 2.2 ✅ | ⬜ |
 | F5 | ADMIN: quản lý địa điểm, đổi role user | 2.0 ✅, 2.1b ✅ | ⬜ |
-| F6 | Trang công khai: danh sách + tìm kiếm event | 2.3 ✅ (BE PR #7) | ⬜ |
+| F6 | Trang công khai: danh sách + tìm kiếm event | 2.3 ✅ (BE PR #7) | ✅ Xong (2026-12-08) |
 | F7 | Đặt vé, giữ chỗ, đếm ngược, thanh toán | **Mốc 3–4 chưa có** | ⏸ chờ BE |
 | F8 | Vé QR của tôi, màn soát vé cho STAFF | **Mốc 5, 2.5 chưa có** | ⏸ chờ BE |
 
@@ -69,6 +69,19 @@ Kiểm bằng Chrome headless + BE thật (nhánh BE `develop`), 10/10 đạt:
       sai role → trang "Không có quyền" ngay tại URL đó.
 - [x] Đăng nhập / đăng ký xong quay lại đúng `next` (giữ cả `?page=2`). Phiên hết hạn giữa chừng cũng nhớ `next`.
 - [x] `safeNext()` chặn open redirect (`next=//evil.example` → về `/`).
+
+## F6 – Sự kiện công khai ✅ (2026-12-08)
+
+Kiểm bằng Chrome headless + BE thật với dữ liệu tạo qua API (5 địa điểm, 8 sự kiện publish + 1 nháp), 19/19 đạt:
+- [x] Trang chủ: tấm vé ở banner là **sự kiện gần nhất** (bấm vào xem chi tiết; chưa có sự kiện thì hiện số liệu danh mục),
+      6 sự kiện "Sắp diễn ra", ô thể loại bấm để lọc.
+- [x] `/events`: tìm theo tên, lọc thể loại (nhiều, HOẶC), thành phố, mức giá, chỉ còn vé; sắp xếp (sắp diễn ra / mới đăng / tên).
+      **Mọi bộ lọc nằm trên URL** (D11): F5, Back, gửi link đều giữ kết quả. Phân trang `?page=` (đếm từ 1 trên URL).
+      Chỉ hiện sự kiện chưa diễn ra (`from` = lúc mở trang).
+- [x] `/events/:id`: thể loại, thời gian (giờ VN), địa điểm, giới thiệu (giữ xuống dòng), hạng vé (giá, thanh còn/tổng, tối đa mỗi đơn),
+      trạng thái bán: đang bán / mở bán lúc ... / đã ngừng. Nút "Đặt vé" khoá (chờ F7).
+- [x] Sự kiện nháp, đã huỷ, id sai → trang "Không tìm thấy sự kiện" (không lộ nháp).
+- [x] Thẻ sự kiện `EventCard` (cuống vé có ngày), `Pagination` dùng chung cho F3.
 
 ## F3 – Danh sách event của ORGANIZER
 
