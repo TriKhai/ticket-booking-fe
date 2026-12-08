@@ -1,1 +1,114 @@
 @import "tailwindcss";
+
+/*
+ * Giao diện sáng / tối (D9 trong docs/DECISIONS.md).
+ * - Màu là biến CSS (--c-*). Lớp .dark trên <html> đổi giá trị biến, nên component chỉ viết
+ *   `bg-surface text-ink` một lần, KHÔNG cần `dark:` ở khắp nơi.
+ * - Lớp .dark do lib/theme.ts bật/tắt (script trong index.html bật sẵn trước khi vẽ trang để khỏi nháy trắng).
+ * - `dark:` vẫn dùng được cho trường hợp đặc biệt: nó khớp với lớp .dark chứ không theo hệ điều hành.
+ */
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  color-scheme: light;
+  --c-paper: #f3f5fb;       /* nền trang */
+  --c-surface: #ffffff;     /* thẻ, ô nhập, menu */
+  --c-sunken: #e8ecf6;      /* nền lõm: skeleton, hover */
+  --c-ink: #141a33;         /* chữ chính: mực xanh navy */
+  --c-muted: #586079;       /* chữ phụ */
+  --c-line: #d9deeb;        /* viền */
+  --c-accent: #d4236c;      /* hồng sân khấu: nút chính, link, focus */
+  --c-accent-hover: #b81c5c;
+  --c-accent-soft: #fbe3ee;
+  --c-on-accent: #ffffff;   /* chữ trên nền accent */
+  --c-stub: #ffc83d;        /* vàng cuống vé */
+  --c-on-stub: #221a05;
+  --c-danger: #b42318;
+  --c-danger-soft: #fdecea;
+  --c-danger-line: #f3c0ba;
+  --c-warn: #7a4f00;
+  --c-warn-soft: #fff3d1;
+  --c-shadow: 20 26 51;     /* RGB của bóng đổ */
+}
+
+.dark {
+  color-scheme: dark;
+  --c-paper: #0f1328;
+  --c-surface: #171c37;
+  --c-sunken: #22284a;
+  --c-ink: #eceffa;
+  --c-muted: #9aa3c4;
+  --c-line: #2b3258;
+  --c-accent: #ff5c9d;
+  --c-accent-hover: #ff7db2;
+  --c-accent-soft: #3a1830;
+  --c-on-accent: #1a0a12;   /* hồng sáng thì chữ trắng không đủ tương phản → dùng chữ tối */
+  --c-stub: #ffc83d;
+  --c-on-stub: #221a05;
+  --c-danger: #ff8a80;
+  --c-danger-soft: #3a1716;
+  --c-danger-line: #6b2420;
+  --c-warn: #ffd27a;
+  --c-warn-soft: #33280f;
+  --c-shadow: 0 0 0;
+}
+
+/* `inline`: class Tailwind dùng thẳng var(--c-*), nên đổi biến ở .dark là đổi màu ngay. */
+@theme inline {
+  --color-paper: var(--c-paper);
+  --color-surface: var(--c-surface);
+  --color-sunken: var(--c-sunken);
+  --color-ink: var(--c-ink);
+  --color-muted: var(--c-muted);
+  --color-line: var(--c-line);
+  --color-accent: var(--c-accent);
+  --color-accent-hover: var(--c-accent-hover);
+  --color-accent-soft: var(--c-accent-soft);
+  --color-on-accent: var(--c-on-accent);
+  --color-stub: var(--c-stub);
+  --color-on-stub: var(--c-on-stub);
+  --color-danger: var(--c-danger);
+  --color-danger-soft: var(--c-danger-soft);
+  --color-danger-line: var(--c-danger-line);
+  --color-warn: var(--c-warn);
+  --color-warn-soft: var(--c-warn-soft);
+
+  --shadow-card: 0 1px 2px rgb(var(--c-shadow) / 0.06), 0 12px 32px -12px rgb(var(--c-shadow) / 0.18);
+  --shadow-ticket: 0 2px 4px rgb(var(--c-shadow) / 0.08), 0 28px 56px -20px rgb(var(--c-shadow) / 0.35);
+}
+
+@theme {
+  /* Font hệ thống (không tải font ngoài). Các font này đều hiển thị đủ dấu tiếng Việt. */
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+
+  /* Chuyển động duy nhất của trang: tấm vé ở trang chủ "đặt" xuống khi tải trang. */
+  --animate-ticket-in: ticket-in 700ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  @keyframes ticket-in {
+    from {
+      opacity: 0;
+      rotate: -9deg;
+      translate: 0 24px;
+    }
+    to {
+      opacity: 1;
+      rotate: -3deg;
+      translate: 0 0;
+    }
+  }
+}
+
+@layer base {
+  body {
+    @apply bg-paper font-sans text-ink antialiased;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--c-accent);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: var(--c-accent-soft);
+    color: var(--c-ink);
+  }
+}

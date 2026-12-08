@@ -1,6 +1,6 @@
 # Roadmap FE
 
-Mỗi mục làm trên một nhánh `feature/<mã>-<tên>`, xong thì merge vào `main` (repo đang để local, chưa đẩy GitHub: `git switch main && git merge --no-ff feature/...`).
+Mỗi mục làm trên một nhánh `feature/<mã>-<tên>`. Xong mục nào commit mục đó trên nhánh của nó, rồi merge vào `main` (`git switch main && git merge --no-ff feature/...`) và push lên GitHub.
 "Xong" nghĩa là: đạt mọi tiêu chí chấp nhận, `npm run check` xanh, đã chạy thử với BE thật.
 Gọi Claude làm một mục: `/feature F1`.
 
@@ -8,6 +8,7 @@ Gọi Claude làm một mục: `/feature F1`.
 |---|---|---|---|
 | F0 | Khung dự án, quy trình, kiểm tra kết nối BE | Danh mục (2.1b) ✅ | ✅ Xong (2026-12-07) |
 | F1 | Đăng ký / đăng nhập / đăng xuất, tự refresh token | Auth (Mốc 1) ✅ | 🔄 chờ chạy thử trình duyệt |
+| U1 | Giao diện: bộ màu sáng/tối, component dùng chung, làm lại các trang hiện có | – | ✅ Xong (2026-12-08) |
 | F2 | Menu theo role, chặn trang theo role | F1 | ⬜ |
 | F3 | ORGANIZER: danh sách event của tôi (phân trang) | 2.2 ✅ | ⬜ |
 | F4 | ORGANIZER: tạo / xem / sửa event, publish, huỷ, hạng vé | 2.2 ✅ | ⬜ |
@@ -41,6 +42,22 @@ Tiêu chí chấp nhận (✔ = đã kiểm bằng máy, 👀 = cần bạn ch�
 - [ ] 👀 Đăng xuất gọi `/auth/logout`, xoá token.
 - [ ] 👀 Hai tab F5 cùng lúc không bị đăng xuất (Web Locks; Node không có `navigator.locks` nên chỉ kiểm được trên trình duyệt).
 - [x] Ghi quyết định vào `DECISIONS.md` (D5, D7, D8).
+
+## U1 – Giao diện ✅ (2026-12-08)
+
+Ý tưởng chủ đạo: **tấm vé** (cuống vàng, đường xé nét đứt, 2 vết khuyết tròn, mã vạch). Quyết định: D9.
+- [x] Bộ màu dạng biến CSS trong `index.css` (`bg-surface`, `text-muted`, `bg-accent`...), có cả **sáng và tối**.
+      Chưa chọn thì theo hệ điều hành; nút mặt trăng/mặt trời trên header lưu lựa chọn (`localStorage tb.theme`).
+- [x] Font hệ thống (không tải font ngoài). Favicon + logo hình vé.
+- [x] Component dùng chung: `ui/Button` + `ui/buttonClass` (dùng cho cả `<Link>`), `ui/Skeleton`, `ui/Spinner`,
+      `icons.tsx` (SVG tự vẽ, icon theo mã thể loại), `Barcode`, `Logo`, `ThemeToggle`, `UserMenu`, `AuthShell`.
+- [x] Header dính khi cuộn, link "Bỏ qua menu" cho bàn phím, menu tài khoản (avatar chữ cái, email, role, đăng xuất), footer.
+- [x] `FormField`: nút hiện/ẩn mật khẩu, dòng gợi ý (`hint`). `ErrorBox` có icon, nút Thử lại.
+- [x] Trang chủ: banner + tấm vé hiện **số liệu thật** từ BE (số thể loại / địa điểm / thành phố), ô thể loại có icon,
+      danh sách địa điểm, khung chờ (skeleton) thay chữ "Đang tải...".
+- [x] Đăng nhập / Đăng ký trong khung tấm vé (`AuthShell`). Trang 404 hình cuống vé.
+- [x] Kiểm bằng ảnh chụp Chrome headless: desktop + điện thoại (390px), sáng + tối, đã đăng nhập (giả lập API), lỗi form.
+- [x] Tôn trọng "giảm chuyển động" của hệ điều hành (`motion-reduce:`), focus bàn phím luôn thấy rõ.
 
 ## F2 – Phân quyền giao diện
 
