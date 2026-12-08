@@ -23,11 +23,12 @@ export type EventFormValues = {
 export const MAX_TICKET_TYPES = 10
 const isWhole = (v: string) => /^\d+$/.test(v.trim())
 
-export function validateTicket(t: TicketDraft, prefix: string, errors: FieldErrors) {
+/** `withQuantity: false` khi SỬA hạng vé: số lượng đổi bằng thao tác riêng (PATCH .../quantity). */
+export function validateTicket(t: TicketDraft, prefix: string, errors: FieldErrors, { withQuantity = true } = {}) {
   if (!t.name.trim()) errors[`${prefix}.name`] = 'Nhập tên hạng vé'
   else if (t.name.trim().length > 100) errors[`${prefix}.name`] = 'Tối đa 100 ký tự'
   if (!isWhole(t.price)) errors[`${prefix}.price`] = 'Giá là số nguyên ≥ 0'
-  if (!isWhole(t.totalQuantity) || Number(t.totalQuantity) <= 0) errors[`${prefix}.totalQuantity`] = 'Số vé phải > 0'
+  if (withQuantity && (!isWhole(t.totalQuantity) || Number(t.totalQuantity) <= 0)) errors[`${prefix}.totalQuantity`] = 'Số vé phải > 0'
   const max = Number(t.maxPerOrder)
   if (!isWhole(t.maxPerOrder) || max < 1 || max > 10) errors[`${prefix}.maxPerOrder`] = 'Từ 1 đến 10'
 }

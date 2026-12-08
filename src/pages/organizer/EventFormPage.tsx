@@ -384,15 +384,20 @@ export function TicketFields({
   errors,
   prefix,
   onChange,
+  withQuantity = true,
 }: {
   ticket: Omit<TicketDraft, 'key'>
   errors: FieldErrors
   prefix: string
   onChange: (patch: Partial<TicketDraft>) => void
+  /** false khi sửa hạng vé đã có: số lượng đổi bằng nút "Đổi số lượng" riêng. */
+  withQuantity?: boolean
 }) {
   const price = Number(ticket.price)
   return (
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-[1.4fr_1fr_1fr_0.8fr]">
+    <div
+      className={`grid gap-4 sm:grid-cols-2 ${withQuantity ? 'xl:grid-cols-[1.4fr_1fr_1fr_0.8fr]' : 'xl:grid-cols-[1.4fr_1fr_0.8fr]'}`}
+    >
       <FormField
         label="Tên hạng"
         value={ticket.name}
@@ -412,15 +417,17 @@ export function TicketFields({
         error={errors[`${prefix}.price`]}
         hint={ticket.price !== '' && isPrice(price) ? (price === 0 ? 'Miễn phí' : formatMoney(price)) : undefined}
       />
-      <FormField
-        label="Số lượng"
-        type="number"
-        inputMode="numeric"
-        min={1}
-        value={ticket.totalQuantity}
-        onChange={(v) => onChange({ totalQuantity: v })}
-        error={errors[`${prefix}.totalQuantity`]}
-      />
+      {withQuantity && (
+        <FormField
+          label="Số lượng"
+          type="number"
+          inputMode="numeric"
+          min={1}
+          value={ticket.totalQuantity}
+          onChange={(v) => onChange({ totalQuantity: v })}
+          error={errors[`${prefix}.totalQuantity`]}
+        />
+      )}
       <FormField
         label="Tối đa/đơn"
         type="number"

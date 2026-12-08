@@ -144,6 +144,18 @@ export type OrganizerEventSummary = {
 /** delta > 0: thêm vé, delta < 0: bớt vé (không thấp hơn số đã bán), khác 0. */
 export type QuantityChangeRequest = { delta: number }
 
+/** GET /organizer/events: lọc theo trạng thái + tìm trong tên (đều tuỳ chọn). Mặc định sắp startsAt giảm dần, size 20. */
+export type OrganizerEventSearchParams = { status?: EventStatus; q?: string; page?: number; size?: number }
+
+/** event/dto/TicketTypeUpdateRequest.java – sửa hạng vé. Không có số lượng (đổi bằng PATCH .../quantity). */
+export type TicketTypeUpdateRequest = { name: string; price: number; maxPerOrder: number }
+
+/** event/dto/StaffCandidate.java – STAFF đang hoạt động, organizer chọn để phân công (GET /organizer/staff). */
+export type StaffCandidate = { userId: Uuid; email: string; fullName: string }
+
+/** event/dto/StaffResponse.java – nhân viên đã phân công cho một sự kiện. */
+export type StaffResponse = StaffCandidate & { assignedAt: string }
+
 // ---------- Sự kiện công khai (event/PublicEventController, F6) ----------
 /** EventSummary.java: một dòng trong kết quả tìm kiếm. Chỉ event PUBLISHED. */
 export type EventSummary = {

@@ -26,7 +26,7 @@ src/
   api/         http.ts (fetch thô + ApiError), client.ts (request: gắn token, tự refresh), types.ts (khớp DTO BE), <module>.ts
   auth/        tokenStore (nơi duy nhất giữ token), session (refresh single-flight), AuthProvider + useAuth, validation
   lib/         hook và tiện ích dùng chung (useApi, theme, format ngày/số/tiền, labels)
-  components/  component dùng lại nhiều trang (Layout, Notice, ErrorBox, FormField, AuthShell, icons, ...)
+  components/  component dùng lại nhiều trang (Layout, Notice, ErrorBox, FormField, Section, SearchBox, FilterChips, ConfirmDialog, icons, ...)
   components/ui/  khối giao diện cơ bản: Button + buttonClass, fieldClass, Skeleton, Spinner
   pages/       mỗi màn hình một file <Tên>Page.tsx
   router.tsx   bảng định tuyến

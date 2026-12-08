@@ -20,7 +20,7 @@ Gọi Claude làm một mục: `/feature F1`.
 | F8 | Vé QR của tôi, màn soát vé cho STAFF | **Mốc 5 chưa có** | ⏸ chờ BE |
 | F9 | Đồng bộ API mới: `/venues` phân trang, role STAFF, `active`, 401 có `code` (bị thay phiên / bị khoá) | BE `feature/m2-admin-gaps` | ✅ Xong (2026-12-09) |
 | F10 | Tài khoản: sửa họ tên, đổi mật khẩu, quên / đặt lại mật khẩu | như trên | ✅ Xong (2026-12-09) |
-| F11 | ORGANIZER: lọc danh sách, xoá nháp, sửa / xoá hạng vé, phân công nhân viên | như trên | ⬜ |
+| F11 | ORGANIZER: lọc danh sách, xoá nháp, sửa / xoá hạng vé, phân công nhân viên | như trên | ✅ Xong (2026-12-09) |
 | F12 | STAFF: sự kiện được giao | như trên | ⬜ |
 | F13 | ADMIN: tổng quan, người dùng (tìm, khoá, đổi role), sự kiện, địa điểm (ẩn / xoá), thể loại | như trên | ⬜ |
 
@@ -65,6 +65,17 @@ Tiêu chí chấp nhận (✔ = đã kiểm bằng máy, 👀 = cần bạn ch�
 - [x] Đăng nhập / Đăng ký trong khung tấm vé (`AuthShell`). Trang 404 hình cuống vé.
 - [x] Kiểm bằng ảnh chụp Chrome headless: desktop + điện thoại (390px), sáng + tối, đã đăng nhập (giả lập API), lỗi form.
 - [x] Tôn trọng "giảm chuyển động" của hệ điều hành (`motion-reduce:`), focus bàn phím luôn thấy rõ.
+
+## F11 – ORGANIZER: lọc, xoá nháp, sửa / xoá hạng vé, phân công nhân viên ✅ (2026-12-09)
+
+19/19 đạt; chạy lại F3 (7/7) và F4 (26/26) không hỏng gì:
+- [x] `/organizer/events?q=&status=`: ô tìm theo tên + nút lọc trạng thái, nằm trên URL; không khớp → "Xoá bộ lọc".
+- [x] Nháp có "Xoá nháp" (xác nhận, xoá hẳn, về danh sách kèm thông báo xanh); đã công bố thì vẫn là "Huỷ sự kiện".
+- [x] Hạng vé: "Sửa" (tên, giá, tối đa mỗi đơn; số lượng vẫn đổi riêng), "Xoá" (khoá kèm lý do khi đã có người đặt,
+      hoặc là hạng cuối của sự kiện đã công bố). Luật chép từ BE vào `eventRules.ts`.
+- [x] Khối "Nhân viên soát vé": tìm STAFF theo tên / email (gõ tới đâu tìm tới đó, chờ 300 ms), thêm / bỏ;
+      người trong danh sách vừa mất quyền STAFF → thông báo đỏ dễ hiểu (`INVALID_STAFF`).
+- [x] Component dùng chung mới: `SearchBox`, `FilterChips`, `Section` (F13 dùng tiếp).
 
 ## F10 – Tài khoản ✅ (2026-12-09)
 
