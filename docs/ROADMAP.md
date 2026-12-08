@@ -21,7 +21,7 @@ Gọi Claude làm một mục: `/feature F1`.
 | F9 | Đồng bộ API mới: `/venues` phân trang, role STAFF, `active`, 401 có `code` (bị thay phiên / bị khoá) | BE `feature/m2-admin-gaps` | ✅ Xong (2026-12-09) |
 | F10 | Tài khoản: sửa họ tên, đổi mật khẩu, quên / đặt lại mật khẩu | như trên | ✅ Xong (2026-12-09) |
 | F11 | ORGANIZER: lọc danh sách, xoá nháp, sửa / xoá hạng vé, phân công nhân viên | như trên | ✅ Xong (2026-12-09) |
-| F12 | STAFF: sự kiện được giao | như trên | ⬜ |
+| F12 | STAFF: sự kiện được giao | như trên | 🔄 code xong, `npm run check` xanh, **chưa chạy thử trình duyệt** |
 | F13 | ADMIN: tổng quan, người dùng (tìm, khoá, đổi role), sự kiện, địa điểm (ẩn / xoá), thể loại | như trên | ⬜ |
 
 ---

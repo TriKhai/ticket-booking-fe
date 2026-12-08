@@ -15,6 +15,7 @@ import { CreateEventPage, EditEventPage } from './pages/organizer/EventFormPage'
 import { MyEventsPage } from './pages/organizer/MyEventsPage'
 import { OrganizerEventPage } from './pages/organizer/OrganizerEventPage'
 import { RegisterPage } from './pages/RegisterPage'
+import { StaffEventPage, StaffEventsPage } from './pages/staff/StaffEventsPage'
 import { ResetPasswordPage } from './pages/ResetPasswordPage'
 
 /**
@@ -49,6 +50,13 @@ export const router = createBrowserRouter([
           { path: 'organizer/events/new', element: <CreateEventPage /> },
           { path: 'organizer/events/:id', element: <OrganizerEventPage /> },
           { path: 'organizer/events/:id/edit', element: <EditEventPage /> },
+        ],
+      },
+      {
+        element: <RequireRole roles={['STAFF']} />,
+        children: [
+          { path: 'staff/events', element: <StaffEventsPage /> },
+          { path: 'staff/events/:id', element: <StaffEventPage /> },
         ],
       },
       {
