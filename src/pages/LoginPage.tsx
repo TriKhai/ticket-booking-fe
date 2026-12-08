@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { toApiError, type ApiError } from '../api/client'
 import { safeNext } from '../auth/access'
 import { useAuth } from '../auth/authContext'
@@ -10,6 +10,7 @@ import { ErrorBox } from '../components/ErrorBox'
 import { Notice } from '../components/Notice'
 import { FormField } from '../components/FormField'
 import { Button } from '../components/ui/Button'
+import type { PasswordResetDoneState } from './ResetPasswordPage'
 
 export function LoginPage() {
   const { status, login, endReason } = useAuth()
@@ -18,6 +19,8 @@ export function LoginPage() {
   // Trang cần quay lại sau khi đăng nhập (RequireRole gắn vào). Không có / không hợp lệ thì về trang chủ.
   const next = safeNext(searchParams.get('next'))
   const withNext = (path: string) => (next ? `${path}?next=${encodeURIComponent(next)}` : path)
+  // Vừa đặt lại mật khẩu xong (ResetPasswordPage chuyển sang đây). Không có RequireRole chen vào nên state không bị đè.
+  const passwordReset = (useLocation().state as PasswordResetDoneState | null)?.passwordReset === true
 
   const [form, setForm] = useState({ email: '', password: '' })
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
@@ -60,8 +63,13 @@ export function LoginPage() {
         </>
       }
     >
-      {endReason && !error && <SessionEndNotice reason={endReason} />}
-      {next && !endReason && !error && (
+      {passwordReset && !error && (
+        <Notice tone="success" className="mb-6" title="Đã đặt mật khẩu mới.">
+          Đăng nhập bằng mật khẩu mới để tiếp tục.
+        </Notice>
+      )}
+      {endReason && !passwordReset && !error && <SessionEndNotice reason={endReason} />}
+      {next && !endReason && !passwordReset && !error && (
         <Notice tone="warning" className="mb-6">
           Đăng nhập để tiếp tục tới trang bạn vừa mở.
         </Notice>
@@ -90,6 +98,11 @@ export function LoginPage() {
           onChange={(password) => setForm({ ...form, password })}
           error={fieldErrors.password}
         />
+        <p className="-mt-2 text-right text-sm">
+          <Link to="/forgot-password" className="font-semibold text-accent hover:underline">
+            Quên mật khẩu?
+          </Link>
+        </p>
         <Button type="submit" block loading={submitting} className="mt-2">
           {submitting ? 'Đang đăng nhập...' : 'Đăng nhập'}
         </Button>

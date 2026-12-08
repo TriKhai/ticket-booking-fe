@@ -2,8 +2,10 @@ import { createBrowserRouter } from 'react-router'
 import { AuthProvider } from './auth/AuthProvider'
 import { RequireRole } from './auth/RequireRole'
 import { Layout } from './components/Layout'
+import { AccountPage } from './pages/AccountPage'
 import { EventDetailPage } from './pages/EventDetailPage'
 import { EventsPage } from './pages/EventsPage'
+import { ForgotPasswordPage } from './pages/ForgotPasswordPage'
 import { HomePage } from './pages/HomePage'
 import { LoginPage } from './pages/LoginPage'
 import { NotFoundPage } from './pages/NotFoundPage'
@@ -13,6 +15,7 @@ import { CreateEventPage, EditEventPage } from './pages/organizer/EventFormPage'
 import { MyEventsPage } from './pages/organizer/MyEventsPage'
 import { OrganizerEventPage } from './pages/organizer/OrganizerEventPage'
 import { RegisterPage } from './pages/RegisterPage'
+import { ResetPasswordPage } from './pages/ResetPasswordPage'
 
 /**
  * Bảng định tuyến: URL nào → trang nào. Mọi trang nằm trong Layout (thanh menu chung).
@@ -33,6 +36,12 @@ export const router = createBrowserRouter([
       { path: 'events/:id', element: <EventDetailPage /> },
       { path: 'login', element: <LoginPage /> },
       { path: 'register', element: <RegisterPage /> },
+      { path: 'forgot-password', element: <ForgotPasswordPage /> },
+      { path: 'reset-password', element: <ResetPasswordPage /> },
+      {
+        element: <RequireRole />, // chỉ cần đăng nhập, role nào cũng được
+        children: [{ path: 'account', element: <AccountPage /> }],
+      },
       {
         element: <RequireRole roles={['ORGANIZER']} />,
         children: [

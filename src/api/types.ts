@@ -35,6 +35,18 @@ export type PageResponse<T> = {
 export type Role = 'CUSTOMER' | 'ORGANIZER' | 'STAFF' | 'ADMIN'
 
 export type RegisterRequest = { email: string; password: string; fullName: string }
+/** BE: user/UpdateProfileRequest.java – fullName bắt buộc, ≤ 100. */
+export type UpdateProfileRequest = { fullName: string }
+
+/** BE: auth/dto/ChangePasswordRequest.java – newPassword 8–72 ký tự. */
+export type ChangePasswordRequest = { currentPassword: string; newPassword: string }
+
+/** BE: auth/dto/ForgotPasswordRequest.java */
+export type ForgotPasswordRequest = { email: string }
+
+/** BE: auth/dto/ResetPasswordRequest.java – token lấy từ link trong mail (≤ 100 ký tự). */
+export type ResetPasswordRequest = { token: string; newPassword: string }
+
 export type LoginRequest = { email: string; password: string }
 export type RefreshRequest = { refreshToken: string }
 

@@ -132,3 +132,11 @@ Lý do giữ trong `AuthContext.endReason`, **không** trong `location.state`: l
 và đè mất state (test đã bắt được). Trang "Không có quyền" tự gọi `reloadUser()` một lần, phòng trường hợp vừa được cấp quyền.
 **Đánh đổi:** F5 trang khi phiên đã bị thu hồi thì chỉ thành "chưa đăng nhập" mà không có lý do (lúc khởi động chỉ có lỗi refresh, không có `code` của access token).
 
+## D17. Token đặt lại mật khẩu: đọc một lần rồi xoá khỏi URL (2026-12-09, F10)
+
+**Bối cảnh:** Link trong mail là `/reset-password?token=...`. Token này đổi được mật khẩu trong 30 phút. Để trên thanh địa chỉ thì nó
+nằm trong lịch sử trình duyệt, lọt vào ảnh chụp màn hình, và có thể bị gửi đi qua header `Referer` khi trang tải tài nguyên ngoài.
+**Chọn:** `ResetPasswordPage` đọc token vào state bằng `useState(() => ...)` (chỉ lần đầu), rồi `setSearchParams({}, { replace: true })`
+để thay URL thành `/reset-password` (không thêm mục lịch sử). Đặt xong thì nếu máy đang đăng nhập cũng đăng xuất luôn, vì BE vừa thu hồi mọi phiên.
+**Đánh đổi:** F5 sau khi mở link là mất token, phải bấm lại link trong mail (link vẫn dùng được nếu chưa đặt mật khẩu).
+

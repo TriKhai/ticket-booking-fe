@@ -1,7 +1,8 @@
 import { useEffect, useId, useRef, useState } from 'react'
+import { Link } from 'react-router'
 import type { UserResponse } from '../api/types'
 import { ROLE_LABEL } from '../lib/labels'
-import { IconCheck, IconChevronDown, IconCopy, IconLogOut } from './icons'
+import { IconCheck, IconChevronDown, IconCopy, IconLogOut, IconUser } from './icons'
 
 /** Tên Việt gọi theo chữ cuối: "Nguyễn Văn An" → "A". */
 function initialOf(fullName: string) {
@@ -73,6 +74,14 @@ export function UserMenu({ user, onLogout }: Props) {
           </div>
           <CopyId id={user.id} />
           <div className="border-t border-line p-1.5">
+            <Link
+              to="/account"
+              onClick={() => setOpen(false)}
+              className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm text-ink hover:bg-sunken"
+            >
+              <IconUser className="size-4 text-muted" />
+              Tài khoản
+            </Link>
             <button
               type="button"
               onClick={() => {

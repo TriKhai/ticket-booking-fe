@@ -19,7 +19,7 @@ Gọi Claude làm một mục: `/feature F1`.
 | F7 | Đặt vé, giữ chỗ, đếm ngược, thanh toán | **Mốc 3–4 chưa có** | ⏸ chờ BE |
 | F8 | Vé QR của tôi, màn soát vé cho STAFF | **Mốc 5 chưa có** | ⏸ chờ BE |
 | F9 | Đồng bộ API mới: `/venues` phân trang, role STAFF, `active`, 401 có `code` (bị thay phiên / bị khoá) | BE `feature/m2-admin-gaps` | ✅ Xong (2026-12-09) |
-| F10 | Tài khoản: sửa họ tên, đổi mật khẩu, quên / đặt lại mật khẩu | như trên | ⬜ |
+| F10 | Tài khoản: sửa họ tên, đổi mật khẩu, quên / đặt lại mật khẩu | như trên | ✅ Xong (2026-12-09) |
 | F11 | ORGANIZER: lọc danh sách, xoá nháp, sửa / xoá hạng vé, phân công nhân viên | như trên | ⬜ |
 | F12 | STAFF: sự kiện được giao | như trên | ⬜ |
 | F13 | ADMIN: tổng quan, người dùng (tìm, khoá, đổi role), sự kiện, địa điểm (ẩn / xoá), thể loại | như trên | ⬜ |
@@ -65,6 +65,17 @@ Tiêu chí chấp nhận (✔ = đã kiểm bằng máy, 👀 = cần bạn ch�
 - [x] Đăng nhập / Đăng ký trong khung tấm vé (`AuthShell`). Trang 404 hình cuống vé.
 - [x] Kiểm bằng ảnh chụp Chrome headless: desktop + điện thoại (390px), sáng + tối, đã đăng nhập (giả lập API), lỗi form.
 - [x] Tôn trọng "giảm chuyển động" của hệ điều hành (`motion-reduce:`), focus bàn phím luôn thấy rõ.
+
+## F10 – Tài khoản ✅ (2026-12-09)
+
+21/21 đạt (Chrome headless + BE mới + Mailpit thật):
+- [x] `/account` (ai đăng nhập cũng vào, menu tài khoản → "Tài khoản"): email, vai trò, ngày tạo, mã tài khoản.
+- [x] Sửa họ tên: nút khoá khi chưa đổi; lưu xong tên trên thanh đầu trang đổi theo ngay.
+- [x] Đổi mật khẩu: sai mật khẩu hiện tại → lỗi dưới ô; đổi xong **vẫn đăng nhập** (lưu cặp token mới BE trả), F5 vẫn còn phiên.
+- [x] `/forgot-password` (link "Quên mật khẩu?" ở trang đăng nhập): email chưa đăng ký cũng hiện cùng câu xanh (không dò được email).
+- [x] `/reset-password?token=`: token bị xoá khỏi thanh địa chỉ ngay khi mở (D17); đặt xong → `/login` + thông báo xanh;
+      link đã dùng / hết hạn / thiếu token → thông báo đỏ + nút "Gửi link mới".
+- Ghi chú: link trong mail dùng `FRONTEND_URL` của BE (mặc định `http://localhost:5173`, khớp `npm run dev`).
 
 ## F9 – Đồng bộ API mới của BE ✅ (2026-12-09)
 

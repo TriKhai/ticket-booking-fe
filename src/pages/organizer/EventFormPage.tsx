@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { catalogApi } from '../../api/catalog'
 import { toApiError, type ApiError } from '../../api/client'
@@ -9,6 +9,7 @@ import { ErrorBox } from '../../components/ErrorBox'
 import { EventCard } from '../../components/EventCard'
 import { FormField, SelectField, TextAreaField } from '../../components/FormField'
 import { Notice } from '../../components/Notice'
+import { Section } from '../../components/Section'
 import { CategoryIcon, IconPlus, IconX } from '../../components/icons'
 import { Button } from '../../components/ui/Button'
 import { buttonClass } from '../../components/ui/buttonClass'
@@ -431,16 +432,6 @@ export function TicketFields({
         error={errors[`${prefix}.maxPerOrder`]}
       />
     </div>
-  )
-}
-
-function Section({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
-  return (
-    <section className="rounded-2xl bg-surface p-5 ring-1 ring-line sm:p-6">
-      <h2 className="text-lg font-extrabold tracking-tight">{title}</h2>
-      {description && <p className="mt-1 text-sm text-muted">{description}</p>}
-      <div className="mt-5">{children}</div>
-    </section>
   )
 }
 

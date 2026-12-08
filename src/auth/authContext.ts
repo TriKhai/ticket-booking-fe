@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react'
-import type { LoginRequest, RegisterRequest, UserResponse } from '../api/types'
+import type { ChangePasswordRequest, LoginRequest, RegisterRequest, UserResponse } from '../api/types'
 import type { SessionEndReason } from './tokenStore'
 
 /**
@@ -27,6 +27,13 @@ export type AuthContextValue = {
    * lấy token mang role mới. Không ném lỗi: thất bại thì giữ nguyên user hiện tại.
    */
   reloadUser: () => Promise<void>
+  /** Sửa họ tên. Ném ApiError nếu thất bại. Thành công thì `user` cập nhật ngay (menu đổi tên theo). */
+  updateProfile: (fullName: string) => Promise<void>
+  /**
+   * Đổi mật khẩu. BE thu hồi mọi phiên cũ và trả cặp token mới cho máy này → lưu ngay, người dùng vẫn đăng nhập.
+   * Ném ApiError nếu thất bại (vd WRONG_PASSWORD).
+   */
+  changePassword: (body: ChangePasswordRequest) => Promise<void>
 }
 
 export const AuthContext = createContext<AuthContextValue | null>(null)

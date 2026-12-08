@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import { authApi } from '../api/auth'
-import type { LoginRequest, RegisterRequest, TokenResponse, UserResponse } from '../api/types'
+import type { ChangePasswordRequest, LoginRequest, RegisterRequest, TokenResponse, UserResponse } from '../api/types'
 import { loginPath } from './access'
 import { AuthContext, type AuthContextValue, type AuthStatus } from './authContext'
 import { refreshSession } from './session'
@@ -104,9 +104,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [reloadUser],
   )
 
+  const updateProfile = useCallback(async (fullName: string) => {
+    setUser(await authApi.updateProfile({ fullName }))
+  }, [])
+
+  const changePassword = useCallback(async (body: ChangePasswordRequest) => {
+    tokenStore.save(await authApi.changePassword(body))
+  }, [])
+
   const value = useMemo<AuthContextValue>(
-    () => ({ status, user, endReason, login, register, logout, reloadUser }),
-    [status, user, endReason, login, register, logout, reloadUser],
+    () => ({ status, user, endReason, login, register, logout, reloadUser, updateProfile, changePassword }),
+    [status, user, endReason, login, register, logout, reloadUser, updateProfile, changePassword],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
