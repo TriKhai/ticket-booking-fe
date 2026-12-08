@@ -49,6 +49,7 @@ Refresh token dùng một lần: gửi lại token đã dùng → 401 và BE thu
 | PUT | `/admin/users/{id}/role` | ADMIN | `ChangeRoleRequest` | 200 `UserResponse` | 400 `ROLE_NOT_ASSIGNABLE`, 404 |
 
 Chưa có API liệt kê user, nên muốn đổi role phải biết sẵn `id` của user (xem "Cần BE" trong `ROADMAP.md`).
+FE (F5): người dùng xem và sao chép mã ở menu tài khoản, admin dán vào `/admin/users`. Hàm gọi: `adminApi.changeRole` (`src/api/admin.ts`).
 
 ### Danh mục (`event/CatalogController`)
 | Method | Path | Quyền | Body | Trả về | Lỗi |

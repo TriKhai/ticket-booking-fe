@@ -1,13 +1,14 @@
 import { createBrowserRouter } from 'react-router'
 import { AuthProvider } from './auth/AuthProvider'
 import { RequireRole } from './auth/RequireRole'
-import { ComingSoon } from './components/ComingSoon'
 import { Layout } from './components/Layout'
 import { EventDetailPage } from './pages/EventDetailPage'
 import { EventsPage } from './pages/EventsPage'
 import { HomePage } from './pages/HomePage'
 import { LoginPage } from './pages/LoginPage'
 import { NotFoundPage } from './pages/NotFoundPage'
+import { UsersPage } from './pages/admin/UsersPage'
+import { VenuesPage } from './pages/admin/VenuesPage'
 import { CreateEventPage, EditEventPage } from './pages/organizer/EventFormPage'
 import { MyEventsPage } from './pages/organizer/MyEventsPage'
 import { OrganizerEventPage } from './pages/organizer/OrganizerEventPage'
@@ -44,8 +45,8 @@ export const router = createBrowserRouter([
       {
         element: <RequireRole roles={['ADMIN']} />,
         children: [
-          { path: 'admin/venues', element: <ComingSoon title="Địa điểm" /> },
-          { path: 'admin/users', element: <ComingSoon title="Người dùng" /> },
+          { path: 'admin/venues', element: <VenuesPage /> },
+          { path: 'admin/users', element: <UsersPage /> },
         ],
       },
       { path: '*', element: <NotFoundPage /> },

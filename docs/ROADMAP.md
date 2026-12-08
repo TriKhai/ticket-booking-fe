@@ -13,7 +13,7 @@ Gọi Claude làm một mục: `/feature F1`.
 | F2 | Menu theo role, chặn trang theo role | F1 | ✅ Xong (2026-12-08) |
 | F3 | ORGANIZER: danh sách event của tôi (phân trang) | 2.2 ✅ | ✅ Xong (2026-12-08) |
 | F4 | ORGANIZER: tạo / xem / sửa event, publish, huỷ, hạng vé | 2.2 ✅ | ✅ Xong (2026-12-08) |
-| F5 | ADMIN: quản lý địa điểm, đổi role user | 2.0 ✅, 2.1b ✅ | ⬜ |
+| F5 | ADMIN: quản lý địa điểm, đổi role user | 2.0 ✅, 2.1b ✅ | ✅ Xong (2026-12-08) |
 | F6 | Trang công khai: danh sách + tìm kiếm event | 2.3 ✅ (BE PR #7) | ✅ Xong (2026-12-08) |
 | F7 | Đặt vé, giữ chỗ, đếm ngược, thanh toán | **Mốc 3–4 chưa có** | ⏸ chờ BE |
 | F8 | Vé QR của tôi, màn soát vé cho STAFF | **Mốc 5, 2.5 chưa có** | ⏸ chờ BE |
@@ -107,10 +107,17 @@ Kiểm bằng Chrome headless + BE thật (organizer mới mỗi lần chạy), 
       `QUANTITY_BELOW_SOLD` → báo rõ). Sự kiện của organizer khác → "Không tìm thấy" (BE trả 404).
 - [x] `useApi` giữ dữ liệu cũ khi `reload()` (không nháy skeleton, không mất trạng thái đang mở) – D13.
 
-## F5 – Quản trị
+## F5 – Quản trị ✅ (2026-12-08)
 
-- [ ] `/admin/venues`: danh sách, tạo, sửa địa điểm.
-- [ ] Đổi role user (tạm thời nhập id, xem "Cần BE").
+Kiểm bằng Chrome headless + BE thật, 20/20 đạt. POST/PUT `/admin/venues` được **giả lập** trong test (CDP `Fetch`)
+vì BE không có API xoá địa điểm: tạo thật sẽ để rác vĩnh viễn trong DB dev và hiện lên trang chủ.
+- [x] `/admin/venues`: danh sách + lọc tại chỗ (tên, thành phố, địa chỉ), form thêm/sửa bên cạnh (màn hẹp: bên dưới).
+      Kiểm theo `VenueRequest.java`; sức chứa để trống → gửi `null`. Lưu xong form trở về "Thêm" và danh sách tải lại.
+- [x] `/admin/users`: đổi vai trò theo **mã tài khoản** (chưa có API tìm user – B3). Chỉ cho chọn Khách hàng / Nhà tổ chức.
+      Mã sai dạng → báo ngay; 404 → "Không có tài khoản nào với mã này"; `ROLE_NOT_ASSIGNABLE` (đổi role ADMIN) → báo rõ.
+      Danh sách "Vừa đổi trong phiên này". Đã kiểm: user được nâng quyền đăng nhập lại thì thấy "Sự kiện của tôi".
+- [x] Menu tài khoản hiện **Mã tài khoản** + nút sao chép, để người dùng gửi mã cho admin.
+- [x] Bỏ `ComingSoon` (không còn trang nào dùng).
 
 ---
 
@@ -125,3 +132,4 @@ Kiểm bằng Chrome headless + BE thật (organizer mới mỗi lần chạy), 
 | B5 | Refresh token qua cookie `HttpOnly` thay vì body JSON (Mốc 7) | JS không đọc được refresh token → XSS không lấy được phiên 7 ngày (xem D5) | ⬜ |
 | B6 | JWT hết hạn/sai → 401 **body rỗng** (chỉ header `WWW-Authenticate`). Nên thêm `AuthenticationEntryPoint` trả ProblemDetail có `code` (vd `TOKEN_EXPIRED`) | Mọi lỗi cùng một định dạng; FE hiện tại đành nhận diện bằng status 401 | ⬜ |
 | B7 | `SecurityConfig`: dòng `GET /api/v1/events/**` bị khai báo 2 lần (dòng cũ chưa xoá khi thêm venues/categories) | Dọn code, không ảnh hưởng chạy | ⬜ |
+| B8 | API xoá hoặc ẩn địa điểm (`DELETE /admin/venues/{id}` hoặc cờ `active`) | Nhập sai địa điểm thì không gỡ được; test phải giả lập việc tạo địa điểm | ⬜ |
