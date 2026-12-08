@@ -11,7 +11,7 @@ Gọi Claude làm một mục: `/feature F1`.
 | F1 | Đăng ký / đăng nhập / đăng xuất, tự refresh token | Auth (Mốc 1) ✅ | 🔄 chờ chạy thử trình duyệt |
 | U1 | Giao diện: bộ màu sáng/tối, component dùng chung, làm lại các trang hiện có | – | ✅ Xong (2026-12-08) |
 | F2 | Menu theo role, chặn trang theo role | F1 | ✅ Xong (2026-12-08) |
-| F3 | ORGANIZER: danh sách event của tôi (phân trang) | 2.2 ✅ | ⬜ |
+| F3 | ORGANIZER: danh sách event của tôi (phân trang) | 2.2 ✅ | ✅ Xong (2026-12-08) |
 | F4 | ORGANIZER: tạo / xem / sửa event, publish, huỷ, hạng vé | 2.2 ✅ | ⬜ |
 | F5 | ADMIN: quản lý địa điểm, đổi role user | 2.0 ✅, 2.1b ✅ | ⬜ |
 | F6 | Trang công khai: danh sách + tìm kiếm event | 2.3 ✅ (BE PR #7) | ✅ Xong (2026-12-08) |
@@ -83,10 +83,13 @@ Kiểm bằng Chrome headless + BE thật với dữ liệu tạo qua API (5 đ�
 - [x] Sự kiện nháp, đã huỷ, id sai → trang "Không tìm thấy sự kiện" (không lộ nháp).
 - [x] Thẻ sự kiện `EventCard` (cuống vé có ngày), `Pagination` dùng chung cho F3.
 
-## F3 – Danh sách event của ORGANIZER
+## F3 – Danh sách event của ORGANIZER ✅ (2026-12-08)
 
-- [ ] `/organizer/events`: bảng tiêu đề, địa điểm, giờ bắt đầu (giờ VN), trạng thái (nhãn màu).
-- [ ] Phân trang bằng `?page=` trên URL (bấm F5 vẫn ở đúng trang). Trạng thái rỗng có nút "Tạo sự kiện".
+Kiểm bằng Chrome headless + BE thật (organizer mới, tạo 12 sự kiện qua API), 7/7 đạt:
+- [x] `/organizer/events`: bảng tiêu đề, địa điểm, giờ bắt đầu (giờ VN, ghi "Đã diễn ra" nếu đã qua), trạng thái (`StatusBadge`:
+      Nháp xám, Đã công bố vàng, Đã huỷ đỏ, luôn có chữ). Màn hẹp: danh sách thẻ thay cho bảng.
+- [x] Phân trang `?page=` (đếm từ 1, 10 dòng/trang): bấm trang, F5, nút Trước đều đúng. Trạng thái rỗng có nút "Tạo sự kiện".
+- [x] `api/organizer.ts` có đủ endpoint ORGANIZER (dùng cho F4).
 
 ## F4 – Tạo / sửa event
 

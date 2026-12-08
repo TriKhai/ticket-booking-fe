@@ -8,6 +8,7 @@ import { EventsPage } from './pages/EventsPage'
 import { HomePage } from './pages/HomePage'
 import { LoginPage } from './pages/LoginPage'
 import { NotFoundPage } from './pages/NotFoundPage'
+import { MyEventsPage } from './pages/organizer/MyEventsPage'
 import { RegisterPage } from './pages/RegisterPage'
 
 /**
@@ -31,7 +32,12 @@ export const router = createBrowserRouter([
       { path: 'register', element: <RegisterPage /> },
       {
         element: <RequireRole roles={['ORGANIZER']} />,
-        children: [{ path: 'organizer/events', element: <ComingSoon title="Sự kiện của tôi" /> }],
+        children: [
+          { path: 'organizer/events', element: <MyEventsPage /> },
+          // F4 thay 2 trang dưới bằng form tạo/sửa và trang chi tiết.
+          { path: 'organizer/events/new', element: <ComingSoon title="Tạo sự kiện" /> },
+          { path: 'organizer/events/:id', element: <ComingSoon title="Chi tiết sự kiện" /> },
+        ],
       },
       {
         element: <RequireRole roles={['ADMIN']} />,
