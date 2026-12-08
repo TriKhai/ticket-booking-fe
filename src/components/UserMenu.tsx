@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import type { UserResponse } from '../api/types'
 import { ROLE_LABEL } from '../lib/labels'
-import { IconChevronDown, IconLogOut } from './icons'
+import { IconCheck, IconChevronDown, IconCopy, IconLogOut } from './icons'
 
 /** Tên Việt gọi theo chữ cuối: "Nguyễn Văn An" → "A". */
 function initialOf(fullName: string) {
@@ -71,6 +71,7 @@ export function UserMenu({ user, onLogout }: Props) {
               {ROLE_LABEL[user.role]}
             </span>
           </div>
+          <CopyId id={user.id} />
           <div className="border-t border-line p-1.5">
             <button
               type="button"
@@ -86,6 +87,39 @@ export function UserMenu({ user, onLogout }: Props) {
           </div>
         </div>
       )}
+    </div>
+  )
+}
+
+/**
+ * Mã tài khoản + nút sao chép. Admin cần mã này để đổi role (BE chưa có API tìm user theo email – ROADMAP B3),
+ * nên người dùng muốn thành ORGANIZER chép mã gửi cho admin.
+ */
+function CopyId({ id }: { id: string }) {
+  const [copied, setCopied] = useState(false)
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(id)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    } catch {
+      // Trình duyệt chặn clipboard (http không phải localhost...): mã vẫn hiện để người dùng tự chọn và chép.
+    }
+  }
+  return (
+    <div className="border-t border-line px-4 py-3">
+      <p className="text-xs text-muted">Mã tài khoản</p>
+      <div className="mt-1 flex items-center gap-2">
+        <code className="min-w-0 flex-1 text-xs break-all select-all">{id}</code>
+        <button
+          type="button"
+          onClick={() => void copy()}
+          aria-label={copied ? 'Đã sao chép mã tài khoản' : 'Sao chép mã tài khoản'}
+          className="grid size-7 shrink-0 place-items-center rounded-md text-muted hover:bg-sunken hover:text-ink"
+        >
+          {copied ? <IconCheck className="size-4 text-accent" /> : <IconCopy className="size-4" />}
+        </button>
+      </div>
     </div>
   )
 }
