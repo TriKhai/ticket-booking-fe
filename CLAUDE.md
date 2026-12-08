@@ -23,7 +23,8 @@ Gọi API bằng `fetch` + `useState` (qua `useApi`), không dùng axios / React
 
 ```
 src/
-  api/         client.ts (hàm request duy nhất + ApiError), types.ts (khớp DTO của BE), <module>.ts (catalog, auth, ...)
+  api/         http.ts (fetch thô + ApiError), client.ts (request: gắn token, tự refresh), types.ts (khớp DTO BE), <module>.ts
+  auth/        tokenStore (nơi duy nhất giữ token), session (refresh single-flight), AuthProvider + useAuth, validation
   lib/         hook và tiện ích dùng chung (useApi, format ngày/tiền, ...)
   components/  component dùng lại nhiều trang (Layout, ErrorBox, ...)
   pages/       mỗi màn hình một file <Tên>Page.tsx
@@ -38,6 +39,9 @@ docs/          API.md (hợp đồng với BE), ROADMAP.md (việc cần làm), 
 - **Lỗi**: mọi lỗi là `ApiError` (`status`, `code`, `message`, `fieldErrors`). Rẽ nhánh theo `code`
   (vd `CONCURRENT_MODIFICATION`), không theo câu chữ. `VALIDATION_FAILED` → hiện `fieldErrors` cạnh từng ô nhập.
 - **Đọc dữ liệu**: dùng `useApi(key, fetcher)`, hiển thị đủ 3 trạng thái loading / error (`<ErrorBox>`) / success.
+- **Xác thực**: user hiện tại lấy từ `useAuth()`. Không đọc/ghi token ngoài `auth/tokenStore.ts`.
+  Không gọi `/auth/refresh` ngoài `refreshSession()` (lý do: D7). API `/auth/*` gọi với `auth: false`.
+- **Form**: dùng `FormField`. Kiểm tra trên FE theo đúng luật `@Valid` của DTO BE, rồi vẫn hiện `fieldErrors` BE trả về.
 - **Ghi dữ liệu** (submit form): gọi hàm trong `src/api/` trong event handler, khoá nút khi đang gửi, bắt `ApiError`.
 - **Thời gian**: BE gửi/nhận `Instant` UTC dạng ISO (`...Z`). Hiển thị theo giờ `Asia/Ho_Chi_Minh`.
   Ô `datetime-local` → đổi sang ISO UTC trước khi gửi. Không tự cộng trừ múi giờ bằng tay.
@@ -54,6 +58,8 @@ docs/          API.md (hợp đồng với BE), ROADMAP.md (việc cần làm), 
 - Access token (JWT) sống **15 phút**. Refresh token sống **7 ngày** và **xoay vòng**: mỗi lần refresh nhận cặp mới.
   **Dùng lại refresh token cũ = BE coi là bị đánh cắp và thu hồi mọi phiên.** Vì vậy khi nhiều request cùng gặp 401,
   chỉ được gọi `/auth/refresh` **một lần** (các request khác chờ kết quả đó).
+- JWT hết hạn → 401 **body rỗng** (không có `code`). Spring cho lệch đồng hồ 60 giây: token sống thực tế = TTL + 60 giây.
+  Muốn thử luồng refresh nhanh: chạy BE bằng `APP_JWT_ACCESSTOKENTTL=20s ./run.sh` (token hết hạn sau khoảng 80 giây).
 - Role nằm trong JWT. Đổi role xong phải đăng nhập lại mới có quyền mới. Lấy thông tin user bằng `GET /users/me`.
 - ORGANIZER truy cập event không phải của mình → **404** (không phải 403).
 - Sửa event phải gửi `version` lấy từ lần đọc trước. Sai version → 409 `CONCURRENT_MODIFICATION` → bảo người dùng tải lại.

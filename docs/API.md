@@ -22,6 +22,10 @@ Lỗi validation (400) có thêm `errors`:
 **Phân trang** (`PageResponse<T>`): `{ content: T[], page, size, totalElements, totalPages }`.
 Query: `?page=0&size=20&sort=startsAt,desc` (`page` đếm từ 0).
 
+**401 từ tầng xác thực** (thiếu token, token sai, token hết hạn): body **rỗng**, chỉ có header
+`WWW-Authenticate: Bearer error="invalid_token", ...`. FE nhận diện bằng status 401 (mã FE tự đặt: `HTTP_401`). Xem B6 trong ROADMAP.
+Spring Security cho **lệch đồng hồ 60 giây**: token sống thực tế = TTL + 60 giây.
+
 **Thời gian**: chuỗi ISO-8601 UTC, vd `"2026-12-31T13:00:00Z"`. **Tiền**: số nguyên VND.
 
 ## 2. Endpoint
@@ -34,7 +38,9 @@ Query: `?page=0&size=20&sort=startsAt,desc` (`page` đếm từ 0).
 | POST | `/auth/refresh` | `RefreshRequest` | 200 `TokenResponse` (cặp token **mới**) | 401 `INVALID_REFRESH_TOKEN` |
 | POST | `/auth/logout` | `RefreshRequest` | 204 | |
 
-Đăng ký luôn tạo role `CUSTOMER`. Refresh token cũ dùng lại → BE thu hồi mọi phiên của user.
+Đăng ký luôn tạo role `CUSTOMER` và trả token luôn (không cần login sau đó).
+Refresh token dùng một lần: gửi lại token đã dùng → 401 và BE thu hồi mọi phiên của user (đã kiểm: log `Refresh token reuse detected`).
+Đổi role / khoá user → BE thu hồi refresh token của user đó → lần refresh sau 401.
 
 ### User – cần đăng nhập
 | Method | Path | Quyền | Body | Trả về | Lỗi |
@@ -91,4 +97,4 @@ Quy tắc nghiệp vụ FE nên biết (BE vẫn kiểm lại):
 | `TICKET_TYPE_NAME_DUPLICATED` | 409 | Trùng tên hạng vé trong event |
 | `INTERNAL_ERROR` | 500 | Lỗi không lường trước |
 
-Mã do FE tự sinh (không từ BE): `NETWORK_ERROR` (không tới được máy chủ), `HTTP_<status>` (lỗi không có body, vd proxy 502 khi BE tắt), `UNKNOWN`.
+Mã do FE tự sinh (không từ BE): `NETWORK_ERROR` (không tới được máy chủ), `HTTP_<status>` (lỗi không có body, vd proxy 502 khi BE tắt, 401 token hết hạn), `SESSION_EXPIRED` (refresh thất bại, phải đăng nhập lại), `UNKNOWN`.

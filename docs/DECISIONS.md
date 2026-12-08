@@ -26,12 +26,29 @@ Mỗi quyết định: bối cảnh → chọn gì → đánh đổi. Không xo�
 **Chọn:** `useApi(key, fetcher)`. Trạng thái loading được **tính khi render** (`result.key !== key`). Request cũ bị huỷ bằng `AbortController` khi key đổi.
 **Đánh đổi:** Người gọi phải tự đưa mọi tham số vào key (vd `` `events?page=${page}` ``). Quên thì đổi tham số mà không gọi lại API.
 
-## D5. Lưu token ở đâu – *để quyết ở F1*
+## D5. Access token trong bộ nhớ, refresh token trong `localStorage` (2026-12-07, F1)
 
-Phương án đang nghiêng về: access token chỉ giữ trong bộ nhớ (biến JS), refresh token trong `localStorage` để F5 không mất phiên.
-Rủi ro: XSS đọc được `localStorage`. Phương án an toàn hơn cần BE trả refresh token bằng cookie `HttpOnly` (thay đổi BE, ghi vào "Cần BE" nếu chọn).
+**Bối cảnh:** BE trả cả hai token trong body JSON. Access token sống 15 phút (+60 giây lệch đồng hồ Spring cho phép), refresh token 7 ngày và xoay vòng.
+**Chọn:** Access token chỉ ở biến JS (`auth/tokenStore.ts`), F5 là mất và được lấy lại bằng refresh token. Refresh token ở `localStorage` để F5 / tab mới vẫn đăng nhập.
+**Phương án đã cân nhắc:**
+- Cả hai trong `localStorage`: đơn giản nhất, nhưng XSS lấy được cả access token.
+- Cả hai chỉ trong bộ nhớ: an toàn hơn nhưng F5 là đăng xuất, trải nghiệm kém.
+- Refresh token trong cookie `HttpOnly`: an toàn nhất (JS không đọc được), nhưng phải sửa BE (B5, để Mốc 7).
+**Đánh đổi:** XSS vẫn đọc được refresh token trong `localStorage`. Chấp nhận ở giai đoạn này, ghi B5.
 
 ## D6. Role và thông tin user lấy từ `GET /users/me`, không tự giải mã JWT (2026-12-07)
 
 **Chọn:** Sau khi đăng nhập / refresh, gọi `/users/me`.
 **Đánh đổi:** Thêm một request, nhưng FE không phụ thuộc cấu trúc claim bên trong JWT (BE đổi claim không làm hỏng FE).
+
+## D7. Refresh: single-flight trong tab + Web Locks giữa các tab (2026-12-07, F1)
+
+**Bối cảnh:** BE xoay vòng refresh token và coi việc gửi lại token đã dùng là bị đánh cắp → thu hồi mọi phiên. Ba tình huống dễ gửi trùng: nhiều request cùng 401; `StrictMode` chạy effect khởi động 2 lần; 2 tab cùng refresh.
+**Chọn:** `auth/session.ts`: `refreshSession()` giữ một Promise dùng chung (single-flight). Bọc trong `navigator.locks.request('tb-auth-refresh')` và đọc refresh token **bên trong** khoá, để tab đến sau dùng token tab trước vừa lưu.
+**Kiểm chứng:** harness chạy module FE thật với BE thật: 3 request cùng 401 → đúng 1 lần `/auth/refresh`. Đối chứng không single-flight: 2 refresh song song → một cái 401 và log BE `Refresh token reuse detected`.
+**Đánh đổi:** Web Locks chỉ có trong secure context (https/localhost); thiếu thì chỉ còn single-flight trong tab. Request A đang bay với token cũ trong lúc B vừa refresh xong thì A dùng luôn token mới, không refresh lần nữa.
+
+## D8. Tách `api/http.ts` (gửi thô) khỏi `api/client.ts` (có xác thực) (2026-12-07, F1)
+
+**Bối cảnh:** `client.ts` cần gọi `refreshSession()`, mà `session.ts` lại cần gửi `/auth/refresh` → import vòng tròn.
+**Chọn:** `http.ts` (fetch + `ApiError`, không biết gì về đăng nhập) ← `auth/session.ts` ← `client.ts` ← `api/<module>.ts`. Phụ thuộc đi một chiều. `client.ts` re-export `ApiError`, `toApiError` để đường import cũ không đổi.

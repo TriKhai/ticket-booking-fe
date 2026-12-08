@@ -7,7 +7,7 @@ Gọi Claude làm một mục: `/feature F1`.
 | Mã | Việc | Phụ thuộc BE | Trạng thái |
 |---|---|---|---|
 | F0 | Khung dự án, quy trình, kiểm tra kết nối BE | Danh mục (2.1b) ✅ | ✅ Xong (2026-12-07) |
-| F1 | Đăng ký / đăng nhập / đăng xuất, tự refresh token | Auth (Mốc 1) ✅ | ⬜ |
+| F1 | Đăng ký / đăng nhập / đăng xuất, tự refresh token | Auth (Mốc 1) ✅ | 🔄 chờ chạy thử trình duyệt |
 | F2 | Menu theo role, chặn trang theo role | F1 | ⬜ |
 | F3 | ORGANIZER: danh sách event của tôi (phân trang) | 2.2 ✅ | ⬜ |
 | F4 | ORGANIZER: tạo / xem / sửa event, publish, huỷ, hạng vé | 2.2 ✅ | ⬜ |
@@ -27,17 +27,20 @@ Gọi Claude làm một mục: `/feature F1`.
 - [x] Quy trình: `CLAUDE.md`, `docs/`, `.claude/settings.json` (quyền + hook lint), lệnh `/feature`, `/sync-api`.
 - [ ] Chạy thử với BE thật: thấy 5 thể loại trên trang chủ.
 
-## F1 – Xác thực
+## F1 – Xác thực (code xong 2026-12-07, chờ chạy thử trên trình duyệt)
 
-Tiêu chí chấp nhận:
-- [ ] Trang `/register`, `/login`: form có kiểm tra cơ bản, hiện lỗi từng ô từ `VALIDATION_FAILED`, lỗi
+Tiêu chí chấp nhận (✔ = đã kiểm bằng máy, 👀 = cần bạn chạy thử trên trình duyệt):
+- [ ] 👀 Trang `/register`, `/login`: form có kiểm tra cơ bản, hiện lỗi từng ô từ `VALIDATION_FAILED`, lỗi
       `EMAIL_ALREADY_USED` / `INVALID_CREDENTIALS` hiện thành câu dễ hiểu. Nút khoá khi đang gửi.
-- [ ] Đăng nhập xong gọi `/users/me`, lưu user hiện tại trong một React Context (`AuthProvider`, `useAuth()`).
-- [ ] `request()` tự gắn `Authorization`. Gặp 401 → gọi `/auth/refresh` **đúng 1 lần dù nhiều request cùng lỗi**
-      (single-flight), rồi gọi lại request ban đầu. Refresh lỗi → xoá phiên, về `/login`.
-- [ ] Tải lại trang (F5) vẫn còn đăng nhập.
-- [ ] Đăng xuất gọi `/auth/logout`, xoá token.
-- [ ] Ghi quyết định lưu token ở đâu vào `DECISIONS.md` (D5).
+      *(BE trả đúng các mã lỗi này qua proxy: đã kiểm bằng curl.)*
+- [x] ✔ Đăng nhập xong gọi `/users/me`, lưu user hiện tại trong React Context (`AuthProvider`, `useAuth()`).
+- [x] ✔ `request()` tự gắn `Authorization`. Gặp 401 → gọi `/auth/refresh` **đúng 1 lần dù nhiều request cùng lỗi**
+      (single-flight), rồi gọi lại request ban đầu. Refresh lỗi → xoá phiên, báo AuthProvider **1 lần** → về `/login`.
+      *(Harness chạy module FE thật với BE thật: 3 request cùng 401 → 1 lần refresh, 6 lần /users/me, 3 thành công.)*
+- [ ] 👀 Tải lại trang (F5) vẫn còn đăng nhập.
+- [ ] 👀 Đăng xuất gọi `/auth/logout`, xoá token.
+- [ ] 👀 Hai tab F5 cùng lúc không bị đăng xuất (Web Locks; Node không có `navigator.locks` nên chỉ kiểm được trên trình duyệt).
+- [x] Ghi quyết định vào `DECISIONS.md` (D5, D7, D8).
 
 ## F2 – Phân quyền giao diện
 
@@ -73,3 +76,6 @@ Tiêu chí chấp nhận:
 | B2 | `UserResponse.createAt` → `createdAt` | Tên field sai chính tả lộ ra API | ⬜ |
 | B3 | `GET /admin/users?q=` (tìm user theo email, phân trang) | F5 đổi role mà không phải biết id | ⬜ |
 | B4 | API công khai liệt kê / tìm event (Task 2.3) | F6 | ⬜ |
+| B5 | Refresh token qua cookie `HttpOnly` thay vì body JSON (Mốc 7) | JS không đọc được refresh token → XSS không lấy được phiên 7 ngày (xem D5) | ⬜ |
+| B6 | JWT hết hạn/sai → 401 **body rỗng** (chỉ header `WWW-Authenticate`). Nên thêm `AuthenticationEntryPoint` trả ProblemDetail có `code` (vd `TOKEN_EXPIRED`) | Mọi lỗi cùng một định dạng; FE hiện tại đành nhận diện bằng status 401 | ⬜ |
+| B7 | `SecurityConfig`: dòng `GET /api/v1/events/**` bị khai báo 2 lần (dòng cũ chưa xoá khi thêm venues/categories) | Dọn code, không ảnh hưởng chạy | ⬜ |
