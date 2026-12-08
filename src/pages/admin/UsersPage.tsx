@@ -57,7 +57,7 @@ export function UsersPage() {
     <div className="max-w-3xl">
       <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Người dùng</h1>
       <p className="mt-2 text-muted">
-        Đổi vai trò một tài khoản, vd cho phép một người tổ chức sự kiện. Người đó cần đăng xuất rồi đăng nhập lại để có quyền mới.
+        Đổi vai trò một tài khoản, vd cho phép một người tổ chức sự kiện. Quyền mới có hiệu lực ngay ở thao tác tiếp theo của người đó.
       </p>
 
       <form onSubmit={submit} noValidate className="mt-8 rounded-2xl bg-surface p-5 ring-1 ring-line sm:p-6">
@@ -73,7 +73,7 @@ export function UsersPage() {
           ))}
         {!error && history[0] && justChanged && (
           <Notice tone="success" className="mt-4" title={`Đã đổi ${history[0].fullName} thành ${ROLE_LABEL[history[0].role]}.`}>
-            Người này cần đăng xuất rồi đăng nhập lại để có quyền mới.
+            Quyền mới có hiệu lực ngay ở thao tác tiếp theo của người này. Bị hạ quyền thì người đó bị đăng xuất.
           </Notice>
         )}
 

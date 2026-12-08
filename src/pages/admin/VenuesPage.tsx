@@ -25,7 +25,7 @@ const toValues = (v: VenueResponse): VenueFormValues => ({
 
 /** /admin/venues – danh sách địa điểm + form thêm/sửa bên cạnh (F5). */
 export function VenuesPage() {
-  const venues = useApi('venues', (signal) => catalogApi.listVenues(signal))
+  const venues = useApi('venues', (signal) => catalogApi.listAllVenues(signal))
   // null = đang thêm mới; có giá trị = đang sửa địa điểm đó.
   const [editing, setEditing] = useState<VenueResponse | null>(null)
   const [query, setQuery] = useState('')

@@ -31,7 +31,8 @@ export type PageResponse<T> = {
 }
 
 // ---------- Auth & user ----------
-export type Role = 'CUSTOMER' | 'ORGANIZER' | 'ADMIN'
+/** Role.java. STAFF: nhân viên soát vé, được organizer phân công theo sự kiện (Task 2.5). */
+export type Role = 'CUSTOMER' | 'ORGANIZER' | 'STAFF' | 'ADMIN'
 
 export type RegisterRequest = { email: string; password: string; fullName: string }
 export type LoginRequest = { email: string; password: string }
@@ -57,7 +58,8 @@ export type UserResponse = {
 export type ChangeRoleRequest = { role: Role }
 
 // ---------- Danh mục ----------
-export type CategoryResponse = { id: number; code: string; name: string }
+/** active=false: admin đã ẩn. API công khai chỉ trả thể loại đang dùng. */
+export type CategoryResponse = { id: number; code: string; name: string; active: boolean }
 
 export type VenueRequest = { name: string; address: string; city: string; capacity: number | null }
 export type VenueResponse = {
@@ -66,7 +68,12 @@ export type VenueResponse = {
   address: string
   city: string
   capacity: number | null
+  /** API công khai chỉ trả địa điểm đang dùng (luôn true); admin thấy cả địa điểm đã ẩn. */
+  active: boolean
 }
+
+/** Tham số GET /venues (công khai) và /admin/venues. Kết quả là PageResponse (trước đây là mảng). */
+export type VenueSearchParams = { q?: string; city?: string; active?: boolean; page?: number; size?: number; sort?: string }
 
 // ---------- Sự kiện & hạng vé ----------
 export type EventStatus = 'DRAFT' | 'PUBLISHED' | 'CANCELLED'

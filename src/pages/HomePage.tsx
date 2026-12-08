@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { catalogApi } from '../api/catalog'
-import { eventsApi, toQuery } from '../api/events'
+import { eventsApi } from '../api/events'
+import { toQuery } from '../api/query'
 import type { EventSearchParams, EventSummary, VenueResponse } from '../api/types'
 import { useAuth } from '../auth/authContext'
 import { Barcode } from '../components/Barcode'
@@ -23,7 +24,7 @@ export function HomePage() {
   const upcomingParams: EventSearchParams = { from, size: 6, sort: 'startsAt,asc' }
   const upcoming = useApi(`events${toQuery(upcomingParams)}`, (signal) => eventsApi.search(upcomingParams, signal))
   const categories = useApi('categories', (signal) => catalogApi.listCategories(signal))
-  const venues = useApi('venues', (signal) => catalogApi.listVenues(signal))
+  const venues = useApi('venues', (signal) => catalogApi.listAllVenues(signal))
 
   const cityCount = venues.status === 'success' ? new Set(venues.data.map((v) => v.city)).size : null
 

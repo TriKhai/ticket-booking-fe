@@ -91,7 +91,7 @@ type FormProps =
 
 function EventForm({ mode, initial, event, onReload }: FormProps) {
   const navigate = useNavigate()
-  const venues = useApi('venues', (signal) => catalogApi.listVenues(signal))
+  const venues = useApi('venues', (signal) => catalogApi.listAllVenues(signal))
   const categories = useApi('categories', (signal) => catalogApi.listCategories(signal))
 
   const [values, setValues] = useState(initial)
@@ -108,6 +108,19 @@ function EventForm({ mode, initial, event, onReload }: FormProps) {
     touchedCategories || categories.status !== 'success' || !event
       ? values.categoryIds
       : categories.data.filter((c) => event.categories.includes(c.code)).map((c) => c.id)
+  // Thể loại của sự kiện mà admin đã ẩn: API công khai không trả nữa nên FE không biết id để gửi lại → lưu sẽ bị bỏ.
+  const hiddenCategoryCodes =
+    event && categories.status === 'success'
+      ? event.categories.filter((code) => !categories.data.some((c) => c.code === code))
+      : []
+
+  // Địa điểm đang dùng + địa điểm cũ của sự kiện nếu admin đã ẩn nó (BE cho phép GIỮ nguyên, không cho chọn mới).
+  const venueOptions =
+    venues.status !== 'success'
+      ? []
+      : event && !venues.data.some((v) => v.id === event.venue.id)
+        ? [...venues.data, event.venue]
+        : venues.data
 
   const set = <K extends keyof EventFormValues>(key: K, value: EventFormValues[K]) =>
     setValues((prev) => ({ ...prev, [key]: value }))
@@ -167,7 +180,7 @@ function EventForm({ mode, initial, event, onReload }: FormProps) {
   }
 
   // Thẻ xem trước: đúng component khách sẽ thấy ở trang công khai.
-  const venue = venues.status === 'success' ? venues.data.find((v) => v.id === values.venueId) : undefined
+  const venue = venueOptions.find((v) => v.id === values.venueId)
   const prices = values.ticketTypes.filter((t) => t.price !== '').map((t) => Number(t.price)).filter(isPrice)
   const preview: EventSummary = {
     id: 'preview',
@@ -224,12 +237,11 @@ function EventForm({ mode, initial, event, onReload }: FormProps) {
                 disabled={venues.status !== 'success'}
               >
                 <option value="">{venues.status === 'loading' ? 'Đang tải địa điểm...' : 'Chọn địa điểm'}</option>
-                {venues.status === 'success' &&
-                  venues.data.map((v) => (
-                    <option key={v.id} value={v.id}>
-                      {v.name} ({v.city})
-                    </option>
-                  ))}
+                {venueOptions.map((v) => (
+                  <option key={v.id} value={v.id}>
+                    {v.name} ({v.city}){v.active ? '' : ' – đã ngừng sử dụng'}
+                  </option>
+                ))}
               </SelectField>
               <fieldset>
                 <legend className="mb-1.5 text-sm font-semibold">Thể loại</legend>
@@ -257,6 +269,12 @@ function EventForm({ mode, initial, event, onReload }: FormProps) {
                 <p className={`mt-1.5 text-sm ${fieldErrors.categoryIds ? 'text-danger' : 'text-muted'}`}>
                   {fieldErrors.categoryIds ?? `Chọn 1 đến 3 thể loại (đã chọn ${categoryIds.length}).`}
                 </p>
+                {hiddenCategoryCodes.length > 0 && (
+                  <Notice tone="warning" className="mt-3">
+                    Sự kiện đang có thể loại đã ngừng sử dụng ({hiddenCategoryCodes.join(', ')}). Lưu thay đổi sẽ bỏ thể loại
+                    này khỏi sự kiện.
+                  </Notice>
+                )}
               </fieldset>
             </div>
           </Section>

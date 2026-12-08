@@ -73,9 +73,12 @@ docs/          API.md (hợp đồng với BE), ROADMAP.md (việc cần làm), 
 - Access token (JWT) sống **15 phút**. Refresh token sống **7 ngày** và **xoay vòng**: mỗi lần refresh nhận cặp mới.
   **Dùng lại refresh token cũ = BE coi là bị đánh cắp và thu hồi mọi phiên.** Vì vậy khi nhiều request cùng gặp 401,
   chỉ được gọi `/auth/refresh` **một lần** (các request khác chờ kết quả đó).
-- JWT hết hạn → 401 **body rỗng** (không có `code`). Spring cho lệch đồng hồ 60 giây: token sống thực tế = TTL + 60 giây.
+- 401 có `code`: `TOKEN_EXPIRED`, `SESSION_REVOKED` (đăng nhập máy khác / đổi mật khẩu / đổi role), `ACCOUNT_DISABLED` (bị khoá). Xử lý ở `api/client.ts` (D16).
+  Spring cho lệch đồng hồ 60 giây: token sống thực tế = TTL + 60 giây.
+- **Một phiên mỗi user**: đăng nhập ở nơi khác là phiên cũ bị đá. Khi test: thao tác API bằng một tài khoản TRƯỚC khi đăng nhập tài khoản đó trên giao diện.
   Muốn thử luồng refresh nhanh: chạy BE bằng `APP_JWT_ACCESSTOKENTTL=20s ./run.sh` (token hết hạn sau khoảng 80 giây).
-- Role nằm trong JWT. Đổi role xong phải đăng nhập lại mới có quyền mới. Lấy thông tin user bằng `GET /users/me`.
+- Role nằm trong JWT. Đổi role → token cũ bị thu hồi (`SESSION_REVOKED`); nâng quyền thì refresh lấy được role mới, FE tự tải lại `/users/me`. Lấy thông tin user bằng `GET /users/me`.
+- `GET /venues` trả **trang** (không phải mảng); cần đủ thì dùng `catalogApi.listAllVenues` (D15). Địa điểm / thể loại có `active`; API công khai chỉ trả cái đang dùng.
 - ORGANIZER truy cập event không phải của mình → **404** (không phải 403).
 - Sửa event phải gửi `version` lấy từ lần đọc trước. Sai version → 409 `CONCURRENT_MODIFICATION` → bảo người dùng tải lại.
 - `UserResponse` có field tên `createAt` (BE đặt thiếu chữ d). Giữ nguyên cho tới khi BE sửa.

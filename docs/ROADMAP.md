@@ -17,7 +17,12 @@ Gọi Claude làm một mục: `/feature F1`.
 | F5 | ADMIN: quản lý địa điểm, đổi role user | 2.0 ✅, 2.1b ✅ | ✅ Xong (2026-12-08) |
 | F6 | Trang công khai: danh sách + tìm kiếm event | 2.3 ✅ (BE PR #7) | ✅ Xong (2026-12-08) |
 | F7 | Đặt vé, giữ chỗ, đếm ngược, thanh toán | **Mốc 3–4 chưa có** | ⏸ chờ BE |
-| F8 | Vé QR của tôi, màn soát vé cho STAFF | **Mốc 5, 2.5 chưa có** | ⏸ chờ BE |
+| F8 | Vé QR của tôi, màn soát vé cho STAFF | **Mốc 5 chưa có** | ⏸ chờ BE |
+| F9 | Đồng bộ API mới: `/venues` phân trang, role STAFF, `active`, 401 có `code` (bị thay phiên / bị khoá) | BE `feature/m2-admin-gaps` | ✅ Xong (2026-12-09) |
+| F10 | Tài khoản: sửa họ tên, đổi mật khẩu, quên / đặt lại mật khẩu | như trên | ⬜ |
+| F11 | ORGANIZER: lọc danh sách, xoá nháp, sửa / xoá hạng vé, phân công nhân viên | như trên | ⬜ |
+| F12 | STAFF: sự kiện được giao | như trên | ⬜ |
+| F13 | ADMIN: tổng quan, người dùng (tìm, khoá, đổi role), sự kiện, địa điểm (ẩn / xoá), thể loại | như trên | ⬜ |
 
 ---
 
@@ -60,6 +65,17 @@ Tiêu chí chấp nhận (✔ = đã kiểm bằng máy, 👀 = cần bạn ch�
 - [x] Đăng nhập / Đăng ký trong khung tấm vé (`AuthShell`). Trang 404 hình cuống vé.
 - [x] Kiểm bằng ảnh chụp Chrome headless: desktop + điện thoại (390px), sáng + tối, đã đăng nhập (giả lập API), lỗi form.
 - [x] Tôn trọng "giảm chuyển động" của hệ điều hành (`motion-reduce:`), focus bàn phím luôn thấy rõ.
+
+## F9 – Đồng bộ API mới của BE ✅ (2026-12-09)
+
+BE nhánh `feature/m2-admin-gaps` (chưa merge lúc làm). Test chạy BE đó trên **database riêng** `ticket_booking_fe_test` (không đụng DB dev). 11/11 đạt:
+- [x] `GET /venues` đổi từ mảng sang trang → `catalogApi.listAllVenues` lấy đủ các trang (D15). Trang chủ, lọc thành phố, form sự kiện vẫn đủ.
+- [x] Role `STAFF` ("Nhân viên"), field `active` của địa điểm / thể loại. `toQuery` chuyển sang `api/query.ts` dùng chung.
+- [x] Sửa sự kiện: địa điểm đã bị ẩn vẫn hiện và giữ được ("– đã ngừng sử dụng"); không chọn được cho sự kiện mới.
+      Thể loại đã ẩn → cảnh báo vàng "lưu sẽ bỏ thể loại này" (FE không biết id của nó – B9).
+- [x] 401 theo `code` (D16): bị đăng nhập ở máy khác → `/login` + cảnh báo vàng "Phiên đăng nhập đã kết thúc";
+      bị khoá → `/login` + thông báo đỏ "Tài khoản của bạn đã bị khoá"; vừa được **nâng quyền** → tự tải lại user, trang mở luôn, không cần đăng xuất.
+- [x] Trang "Không có quyền" tự hỏi lại `/users/me` + nút "Kiểm tra lại quyền".
 
 ## U2 – Màu thông báo, lỗi kỹ thuật thân thiện ✅ (2026-12-09)
 
@@ -137,9 +153,10 @@ vì BE không có API xoá địa điểm: tạo thật sẽ để rác vĩnh vi
 |---|---|---|---|
 | B1 | `GlobalExceptionHandler.java` dòng 37: `AccessDeniedExceptionxong ro.class` gõ nhầm → BE không compile | Không chạy được BE | ✅ đã sửa (2026-12-07) |
 | B2 | `UserResponse.createAt` → `createdAt` | Tên field sai chính tả lộ ra API | ⬜ |
-| B3 | `GET /admin/users?q=` (tìm user theo email, phân trang) | F5 đổi role mà không phải biết id | ⬜ |
+| B3 | `GET /admin/users?q=` (tìm user theo email, phân trang) | F5 đổi role mà không phải biết id | ✅ BE `feature/m2-admin-gaps` (F13 dùng) |
 | B4 | API công khai liệt kê / tìm event (Task 2.3) | F6 | ✅ BE PR #7 |
 | B5 | Refresh token qua cookie `HttpOnly` thay vì body JSON (Mốc 7) | JS không đọc được refresh token → XSS không lấy được phiên 7 ngày (xem D5) | ⬜ |
-| B6 | JWT hết hạn/sai → 401 **body rỗng** (chỉ header `WWW-Authenticate`). Nên thêm `AuthenticationEntryPoint` trả ProblemDetail có `code` (vd `TOKEN_EXPIRED`) | Mọi lỗi cùng một định dạng; FE hiện tại đành nhận diện bằng status 401 | ⬜ |
+| B6 | JWT hết hạn/sai → 401 **body rỗng** (chỉ header `WWW-Authenticate`). Nên thêm `AuthenticationEntryPoint` trả ProblemDetail có `code` (vd `TOKEN_EXPIRED`) | Mọi lỗi cùng một định dạng; FE hiện tại đành nhận diện bằng status 401 | ✅ BE `feature/m2-admin-gaps` (F9 dùng) |
 | B7 | `SecurityConfig`: dòng `GET /api/v1/events/**` bị khai báo 2 lần (dòng cũ chưa xoá khi thêm venues/categories) | Dọn code, không ảnh hưởng chạy | ⬜ |
-| B8 | API xoá hoặc ẩn địa điểm (`DELETE /admin/venues/{id}` hoặc cờ `active`) | Nhập sai địa điểm thì không gỡ được; test phải giả lập việc tạo địa điểm | ⬜ |
+| B8 | API xoá hoặc ẩn địa điểm (`DELETE /admin/venues/{id}` hoặc cờ `active`) | Nhập sai địa điểm thì không gỡ được; test phải giả lập việc tạo địa điểm | ✅ BE `feature/m2-admin-gaps` (F13 dùng) |
+| B9 | `EventResponse.categories` chỉ có **mã**. Nên trả `{ id, code, name }` | Sửa sự kiện có thể loại đã ẩn: FE không biết id để giữ lại (bị bỏ khi lưu) và chỉ hiện được mã, không có tên | ⬜ |

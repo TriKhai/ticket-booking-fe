@@ -7,6 +7,8 @@ export { ApiError, toApiError } from './http'
 
 /** Những lần refresh thất bại đã được báo cho AuthProvider (WeakSet: Promise cũ tự được dọn khi không còn ai giữ). */
 const expiredNotified = new WeakSet<Promise<boolean>>()
+/** Tương tự cho "đã báo tải lại user" sau SESSION_REVOKED + refresh thành công. */
+const renewedNotified = new WeakSet<Promise<boolean>>()
 
 export type RequestOptions = SendOptions & {
   /** Mặc định true: gắn access token và tự refresh khi gặp 401. Đặt false cho các API /auth/*. */
@@ -19,6 +21,12 @@ export type RequestOptions = SendOptions & {
  * Với API cần đăng nhập:
  *   gửi kèm token ─► 401? ─► refreshSession() (single-flight) ─► gửi lại ĐÚNG 1 lần với token mới
  *                              └─ refresh thất bại ─► báo phiên hết hạn (AuthProvider đưa về /login)
+ *
+ * BE gắn code vào 401 (D16):
+ *   ACCOUNT_DISABLED ─► KHÔNG refresh (BE đã thu hồi hết), xoá phiên, báo "bị khoá".
+ *   SESSION_REVOKED  ─► vẫn thử refresh: đổi role thì refresh được (role mới) → báo AuthProvider tải lại user;
+ *                       đăng nhập ở máy khác / đổi mật khẩu thì refresh hỏng → báo "phiên bị thay thế".
+ *   TOKEN_EXPIRED, không có code ─► refresh như thường.
  */
 export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const { auth = true, ...sendOptions } = options
@@ -31,6 +39,13 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
     if (!(error instanceof ApiError) || error.status !== 401) throw error
     if (!tokenStore.getRefreshToken()) throw error // chưa đăng nhập: 401 là đúng, trả cho người gọi
 
+    if (error.code === 'ACCOUNT_DISABLED') {
+      // Xoá token trước rồi mới báo: các request khác cùng gặp 401 lúc này thấy hết refresh token → không báo lặp.
+      tokenStore.clear()
+      tokenStore.notifyExpired('disabled')
+      throw error
+    }
+
     // Trong lúc request này chạy, một request khác có thể đã refresh xong → dùng luôn token mới, không refresh nữa.
     const currentToken = tokenStore.getAccessToken()
     const alreadyRefreshed = currentToken !== null && currentToken !== tokenUsed
@@ -41,7 +56,11 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
       // Nhiều request cùng thất bại vì một lần refresh hỏng → chỉ báo hết phiên 1 lần (tránh điều hướng /login nhiều lần).
       if (!ok && !expiredNotified.has(refreshing)) {
         expiredNotified.add(refreshing)
-        tokenStore.notifyExpired()
+        tokenStore.notifyExpired(error.code === 'SESSION_REVOKED' ? 'revoked' : 'expired')
+      }
+      if (ok && error.code === 'SESSION_REVOKED' && !renewedNotified.has(refreshing)) {
+        renewedNotified.add(refreshing)
+        tokenStore.notifyRenewed()
       }
     }
     if (!ok) {

@@ -1,9 +1,9 @@
 import { useState, type FormEvent } from 'react'
-import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router'
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
 import { toApiError, type ApiError } from '../api/client'
 import { safeNext } from '../auth/access'
 import { useAuth } from '../auth/authContext'
-import type { LoginRedirectState } from '../auth/AuthProvider'
+import type { SessionEndReason } from '../auth/tokenStore'
 import { validateLogin, type FieldErrors } from '../auth/validation'
 import { AuthShell } from '../components/AuthShell'
 import { ErrorBox } from '../components/ErrorBox'
@@ -12,14 +12,12 @@ import { FormField } from '../components/FormField'
 import { Button } from '../components/ui/Button'
 
 export function LoginPage() {
-  const { status, login } = useAuth()
+  const { status, login, endReason } = useAuth()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   // Trang cần quay lại sau khi đăng nhập (RequireRole gắn vào). Không có / không hợp lệ thì về trang chủ.
   const next = safeNext(searchParams.get('next'))
   const withNext = (path: string) => (next ? `${path}?next=${encodeURIComponent(next)}` : path)
-  const location = useLocation()
-  const sessionExpired = (location.state as LoginRedirectState | null)?.reason === 'expired'
 
   const [form, setForm] = useState({ email: '', password: '' })
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
@@ -62,12 +60,8 @@ export function LoginPage() {
         </>
       }
     >
-      {sessionExpired && !error && (
-        <Notice tone="warning" className="mb-6">
-          Phiên đăng nhập đã hết hạn. Đăng nhập lại để tiếp tục.
-        </Notice>
-      )}
-      {next && !sessionExpired && !error && (
+      {endReason && !error && <SessionEndNotice reason={endReason} />}
+      {next && !endReason && !error && (
         <Notice tone="warning" className="mb-6">
           Đăng nhập để tiếp tục tới trang bạn vừa mở.
         </Notice>
@@ -101,5 +95,28 @@ export function LoginPage() {
         </Button>
       </form>
     </AuthShell>
+  )
+}
+
+/** Vì sao bị đưa về trang đăng nhập (D16). Bị khoá là thất bại (đỏ); hai trường hợp còn lại là cảnh báo (vàng). */
+function SessionEndNotice({ reason }: { reason: SessionEndReason }) {
+  if (reason === 'disabled') {
+    return (
+      <Notice tone="error" className="mb-6" title="Tài khoản của bạn đã bị khoá.">
+        Liên hệ quản trị viên nếu bạn nghĩ đây là nhầm lẫn.
+      </Notice>
+    )
+  }
+  if (reason === 'revoked') {
+    return (
+      <Notice tone="warning" className="mb-6" title="Phiên đăng nhập đã kết thúc.">
+        Tài khoản vừa đăng nhập ở thiết bị khác, hoặc mật khẩu / quyền vừa thay đổi. Đăng nhập lại để tiếp tục.
+      </Notice>
+    )
+  }
+  return (
+    <Notice tone="warning" className="mb-6">
+      Phiên đăng nhập đã hết hạn. Đăng nhập lại để tiếp tục.
+    </Notice>
   )
 }

@@ -12,7 +12,7 @@ type Settled<T> = Exclude<ApiState<T>, { status: 'loading' }>
  * Gọi API khi component hiện ra, và gọi lại mỗi khi `key` đổi. Trả về loading / error / success.
  *
  * `key` là chuỗi mô tả "dữ liệu nào": cùng key = cùng dữ liệu. Ví dụ:
- *   useApi('venues', (signal) => catalogApi.listVenues(signal))
+ *   useApi('venues', (signal) => catalogApi.listAllVenues(signal))
  *   useApi(`my-events?page=${page}`, (signal) => organizerApi.list(page, signal))   // đổi trang → gọi lại
  *
  * - Kết quả được gắn với key đã sinh ra nó. Key đổi mà kết quả mới chưa về thì trạng thái là

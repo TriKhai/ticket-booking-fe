@@ -1,7 +1,8 @@
 # Hợp đồng API với BE
 
 > Nguồn sự thật là code BE (`../ticket-booking`). File này tóm tắt những gì FE dùng, đối chiếu lần cuối: **2026-12-07**
-> (BE nhánh `feature/m2-organizer-api`). Bổ sung sự kiện công khai: **2026-12-08** (BE `develop`, PR #7). Kiểu dữ liệu chi tiết nằm ở `src/api/types.ts`.
+> (BE nhánh `feature/m2-organizer-api`). Bổ sung sự kiện công khai: **2026-12-08** (BE `develop`, PR #7).
+> Bổ sung quản trị & tài khoản: **2026-12-09** (BE nhánh `feature/m2-admin-gaps`, migration V7). Kiểu dữ liệu chi tiết nằm ở `src/api/types.ts`.
 > Đổi API: sửa BE → sửa `types.ts` → sửa file này. Có thể nhờ Claude chạy `/sync-api` để dò chỗ lệch.
 
 Prefix chung: `/api/v1`. Header xác thực: `Authorization: Bearer <accessToken>`.
@@ -22,8 +23,16 @@ Lỗi validation (400) có thêm `errors`:
 **Phân trang** (`PageResponse<T>`): `{ content: T[], page, size, totalElements, totalPages }`.
 Query: `?page=0&size=20&sort=startsAt,desc` (`page` đếm từ 0).
 
-**401 từ tầng xác thực** (thiếu token, token sai, token hết hạn): body **rỗng**, chỉ có header
-`WWW-Authenticate: Bearer error="invalid_token", ...`. FE nhận diện bằng status 401 (mã FE tự đặt: `HTTP_401`). Xem B6 trong ROADMAP.
+**401 từ tầng xác thực** có body ProblemDetail + `code` (từ 2026-12-09, `ProblemAuthenticationEntryPoint`; trước đó body rỗng):
+
+| code | Khi nào | FE làm gì (`api/client.ts`, D16) |
+|---|---|---|
+| `TOKEN_EXPIRED` | Access token hết hạn | Refresh rồi gửi lại |
+| `SESSION_REVOKED` | `token_version` đã đổi: đăng nhập ở máy khác (1 phiên/user, Task 2.6), đổi mật khẩu, đổi role | Vẫn refresh. Được (vừa **nâng** quyền) → tải lại `/users/me`. Hỏng → về `/login`, báo "phiên đã kết thúc" |
+| `ACCOUNT_DISABLED` | Admin khoá tài khoản | Không refresh, xoá phiên, về `/login`, báo "bị khoá" |
+| `INVALID_TOKEN`, `UNAUTHENTICATED` | Token hỏng / không gửi token | Như hết hạn |
+
+**403** cũng có body + `code: FORBIDDEN` (kể cả 403 ở tầng URL như CUSTOMER gọi `/admin/**`).
 Spring Security cho **lệch đồng hồ 60 giây**: token sống thực tế = TTL + 60 giây.
 
 **Thời gian**: chuỗi ISO-8601 UTC, vd `"2026-12-31T13:00:00Z"`. **Tiền**: số nguyên VND.
@@ -40,24 +49,50 @@ Spring Security cho **lệch đồng hồ 60 giây**: token sống thực tế =
 
 Đăng ký luôn tạo role `CUSTOMER` và trả token luôn (không cần login sau đó).
 Refresh token dùng một lần: gửi lại token đã dùng → 401 và BE thu hồi mọi phiên của user (đã kiểm: log `Refresh token reuse detected`).
-Đổi role / khoá user → BE thu hồi refresh token của user đó → lần refresh sau 401.
+**Một phiên mỗi user** (Task 2.6): đăng nhập ở nơi mới thì phiên cũ bị đá (`SESSION_REVOKED`, refresh cũ cũng bị thu hồi).
+Đổi role: tăng `token_version` (access token cũ → `SESSION_REVOKED`); **hạ** quyền thì thu hồi cả refresh token, **nâng** quyền thì refresh vẫn dùng được.
+Khoá tài khoản: thu hồi hết → `ACCOUNT_DISABLED`. Đăng nhập bằng tài khoản bị khoá → `INVALID_CREDENTIALS` (cùng câu với sai mật khẩu).
+
+### Tài khoản (`auth/AccountController`, `user/UserController`) – F10
+| Method | Path | Quyền | Body | Trả về | Lỗi |
+|---|---|---|---|---|---|
+| PUT | `/users/me` | đã đăng nhập | `{ fullName }` (≤ 100) | `UserResponse` | 400 |
+| PUT | `/users/me/password` | đã đăng nhập | `{ currentPassword, newPassword }` (8–72) | `TokenResponse` mới cho máy này; máy khác bị đăng xuất | 400 `WRONG_PASSWORD` |
+| POST | `/auth/forgot-password` | công khai | `{ email }` | **luôn 204** (không cho dò email) | 400 |
+| POST | `/auth/reset-password` | công khai | `{ token, newPassword }` | 204 | 400 `INVALID_RESET_TOKEN` |
+
+Mail đặt lại mật khẩu chứa link `${FRONTEND_URL}/reset-password?token=...` (mặc định `http://localhost:5173`), sống 30 phút. Dev: xem mail ở Mailpit.
 
 ### User – cần đăng nhập
 | Method | Path | Quyền | Body | Trả về | Lỗi |
 |---|---|---|---|---|---|
 | GET | `/users/me` | đã đăng nhập | | `UserResponse` | 401 |
-| PUT | `/admin/users/{id}/role` | ADMIN | `ChangeRoleRequest` | 200 `UserResponse` | 400 `ROLE_NOT_ASSIGNABLE`, 404 |
+| GET | `/admin/users?q=&role=&enabled=&page=&size=` | ADMIN | | `PageResponse<AdminUserResponse>` (`q` tìm trong email + họ tên; mặc định `createdAt` giảm dần) | |
+| PUT | `/admin/users/{id}/role` | ADMIN | `ChangeRoleRequest` (CUSTOMER / ORGANIZER / STAFF) | 200 `UserResponse` | 400 `ROLE_NOT_ASSIGNABLE` (cấp ADMIN, hoặc đổi role của ADMIN), 404 |
+| PUT | `/admin/users/{id}/enabled` | ADMIN | `{ enabled }` | `AdminUserResponse` | 400 `USER_NOT_MODIFIABLE` (khoá ADMIN), 404 |
+| GET | `/admin/stats` | ADMIN | | `{ usersByRole, disabledUsers, eventsByStatus, tickets: { total, available, taken } }` | |
 
-Chưa có API liệt kê user, nên muốn đổi role phải biết sẵn `id` của user (xem "Cần BE" trong `ROADMAP.md`).
-FE (F5): người dùng xem và sao chép mã ở menu tài khoản, admin dán vào `/admin/users`. Hàm gọi: `adminApi.changeRole` (`src/api/admin.ts`).
+`AdminUserResponse` có `enabled` và `createdAt` (đúng chính tả); `UserResponse` của `/users/me` vẫn là `createAt` (B2).
 
 ### Danh mục (`event/CatalogController`)
 | Method | Path | Quyền | Body | Trả về | Lỗi |
 |---|---|---|---|---|---|
-| GET | `/categories` | công khai | | `CategoryResponse[]` (5 thể loại có sẵn) | |
-| GET | `/venues` | công khai | | `VenueResponse[]` | |
-| POST | `/admin/venues` | ADMIN | `VenueRequest` | 201 `VenueResponse` | 400, 401, 403 |
+| GET | `/categories` | công khai | | `CategoryResponse[]`, **chỉ thể loại đang dùng** | |
+| GET | `/venues?q=&city=&page=&size=` | công khai | | **`PageResponse<VenueResponse>`** (trước 2026-12-09 là mảng), chỉ địa điểm đang dùng, sắp theo thành phố + tên | |
+| GET | `/venues/{id}` | công khai | | `VenueResponse` | 404 (cả khi đã ẩn) |
+| GET | `/admin/venues?q=&city=&active=&page=&size=` | ADMIN | | `PageResponse<VenueResponse>`, cả địa điểm đã ẩn | |
+| GET | `/admin/venues/{id}` | ADMIN | | `VenueResponse` | 404 |
+| POST | `/admin/venues` | ADMIN | `VenueRequest` | 201 `VenueResponse` | 400 |
 | PUT | `/admin/venues/{id}` | ADMIN | `VenueRequest` | 200 `VenueResponse` | 400, 404 |
+| PUT | `/admin/venues/{id}/active` | ADMIN | `{ active }` | `VenueResponse` | 404 |
+| DELETE | `/admin/venues/{id}` | ADMIN | | 204 | 409 `VENUE_IN_USE` (đã có sự kiện → chỉ ẩn được) |
+| GET | `/admin/categories` | ADMIN | | `CategoryResponse[]`, cả thể loại đã ẩn | |
+| POST | `/admin/categories` | ADMIN | `{ code: [A-Z][A-Z0-9_]*, ≤ 30; name ≤ 100 }` | 201 `CategoryResponse` | 409 `CATEGORY_CODE_DUPLICATED` |
+| PUT | `/admin/categories/{id}` | ADMIN | `{ name }` (mã không đổi) | `CategoryResponse` | 404 |
+| PUT | `/admin/categories/{id}/active` | ADMIN | `{ active }` | `CategoryResponse` | 404 |
+
+`VenueResponse` và `CategoryResponse` có thêm `active`. Sự kiện **mới** không chọn được địa điểm / thể loại đã ẩn (400 `INVALID_REFERENCE`);
+sự kiện cũ **giữ nguyên** được khi sửa. FE cần đủ danh sách (lọc thành phố, chọn địa điểm) thì dùng `catalogApi.listAllVenues` (D15).
 
 ### Sự kiện công khai (`event/PublicEventController`) – không cần đăng nhập (F6)
 | Method | Path | Query | Trả về | Lỗi |
@@ -89,6 +124,30 @@ Quy tắc nghiệp vụ FE nên biết (BE vẫn kiểm lại):
 - Publish: phải là `DRAFT`, có ≥ 1 hạng vé, `saleStartsAt` ở tương lai.
 - `categoryIds` 1–3 phần tử. `ticketTypes` tối đa 10. `maxPerOrder` 1–10. `startsAt` ở tương lai.
 
+### Bổ sung cho ORGANIZER (2026-12-09) – F11
+| Method | Path | Body | Trả về | Lỗi |
+|---|---|---|---|---|
+| GET | `/organizer/events?status=&q=&page=&size=` | | `PageResponse<OrganizerEventSummary>` | |
+| DELETE | `/organizer/events/{id}` | | 204 | 409 `EVENT_NOT_EDITABLE` (không phải DRAFT) |
+| PUT | `/organizer/events/{id}/ticket-types/{ttId}` | `{ name, price, maxPerOrder }` (số lượng vẫn dùng PATCH .../quantity) | `TicketTypeResponse` | 409 `EVENT_NOT_EDITABLE`, `TICKET_TYPE_NAME_DUPLICATED`, `CONCURRENT_MODIFICATION` |
+| DELETE | `/organizer/events/{id}/ticket-types/{ttId}` | | 204 | 409 `TICKET_TYPE_IN_USE` (đã có người đặt), `EVENT_HAS_NO_TICKET_TYPES` (hạng cuối của sự kiện đã công bố), `EVENT_NOT_EDITABLE` |
+| GET | `/organizer/staff?q=` | | `[{ userId, email, fullName }]`, tối đa 20 STAFF đang hoạt động | |
+| GET | `/organizer/events/{id}/staff` | | `StaffResponse[]` | 404 |
+| PUT | `/organizer/events/{id}/staff` | `{ userIds: [...] }` (≤ 50, **gán lại toàn bộ**) | `StaffResponse[]` | 400 `INVALID_STAFF` (không phải STAFF / bị khoá) |
+
+### STAFF (`event/StaffAssignmentController`) – F12
+| Method | Path | Trả về | Lỗi |
+|---|---|---|---|
+| GET | `/staff/events` | `OrganizerEventSummary[]` (không phân trang) – sự kiện mình được phân công | |
+| GET | `/staff/events/{id}` | `EventResponse` | 404 nếu không được phân công |
+
+### Admin – sự kiện (`event/AdminEventController`) – F13
+| Method | Path | Trả về | Lỗi |
+|---|---|---|---|
+| GET | `/admin/events?q=&status=&organizerId=&from=&to=&page=&size=` | `PageResponse<AdminEventSummary>` (mọi trạng thái, mọi organizer; kèm `organizer {id, email, fullName}`) | |
+| GET | `/admin/events/{id}` | `AdminEventDetail { event: EventResponse, organizer }` | 404 |
+| POST | `/admin/events/{id}/cancel` | `AdminEventDetail` | 409 `INVALID_STATUS_TRANSITION` |
+
 ## 3. Bảng mã lỗi (`common/error/ErrorCode.java`)
 
 | code | HTTP | Ý nghĩa |
@@ -107,6 +166,15 @@ Quy tắc nghiệp vụ FE nên biết (BE vẫn kiểm lại):
 | `EVENT_HAS_NO_TICKET_TYPES` | 409 | Publish khi chưa có hạng vé |
 | `QUANTITY_BELOW_SOLD` | 409 | Giảm vé dưới số đã bán |
 | `TICKET_TYPE_NAME_DUPLICATED` | 409 | Trùng tên hạng vé trong event |
+| `INVALID_STAFF` | 400 | Phân công user không phải STAFF / đã bị khoá |
+| `USER_NOT_MODIFIABLE` | 400 | Khoá tài khoản ADMIN |
+| `WRONG_PASSWORD` | 400 | Mật khẩu hiện tại không đúng (đổi mật khẩu) |
+| `INVALID_RESET_TOKEN` | 400 | Link đặt lại mật khẩu sai / hết hạn / đã dùng |
+| `VENUE_IN_USE` | 409 | Xoá địa điểm đã có sự kiện → chỉ ẩn được |
+| `CATEGORY_CODE_DUPLICATED` | 409 | |
+| `TICKET_TYPE_IN_USE` | 409 | Xoá hạng vé đã có người đặt |
 | `INTERNAL_ERROR` | 500 | Lỗi không lường trước |
 
-Mã do FE tự sinh (không từ BE): `NETWORK_ERROR` (không tới được máy chủ), `HTTP_<status>` (lỗi không có body, vd proxy 502 khi BE tắt, 401 token hết hạn), `SESSION_EXPIRED` (refresh thất bại, phải đăng nhập lại), `UNKNOWN`.
+401 tầng xác thực: `TOKEN_EXPIRED`, `SESSION_REVOKED`, `ACCOUNT_DISABLED`, `INVALID_TOKEN`, `UNAUTHENTICATED` (bảng ở mục 1).
+
+Mã do FE tự sinh (không từ BE): `NETWORK_ERROR` (không tới được máy chủ), `HTTP_<status>` (lỗi không có `code`, vd proxy 502 khi BE tắt, 404 "No static resource" khi BE chưa có endpoint), `SESSION_EXPIRED` (refresh thất bại, phải đăng nhập lại), `UNKNOWN`.

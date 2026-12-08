@@ -111,3 +111,24 @@ Nhãn form ghi rõ "Giờ Việt Nam (GMT+7)".
 Mã lỗi không hiện nữa (thay quyết định cũ trong `ErrorBox` là hiện mã để dễ đối chiếu); `code` vẫn dùng trong code để rẽ nhánh.
 **Đánh đổi:** Lập trình viên không thấy mã lỗi trên màn hình nữa: xem ở tab Network của DevTools (body ProblemDetail vẫn đầy đủ).
 
+## D15. `/venues` phân trang: trang cần đủ danh sách thì lấy hết các trang (2026-12-09, F9)
+
+**Bối cảnh:** BE đổi `GET /venues` từ mảng sang `PageResponse` (tối đa 50 mỗi trang). Ba chỗ cần **đủ** danh sách: lọc thành phố
+ở `/events`, ô chọn địa điểm khi tạo sự kiện, số liệu trang chủ. Chỉ lấy trang đầu thì thiếu khi có trên 50 địa điểm.
+**Chọn:** `catalogApi.listAllVenues()` gọi lần lượt `page=0,1,...` với `size=50` tới `totalPages`, chặn trên 20 trang (1000 địa điểm).
+Trang quản trị dùng API phân trang thật (F13), không lấy hết.
+**Đánh đổi:** Nhiều địa điểm thì nhiều request. Khi tới mức đó nên làm ô chọn có tìm kiếm (`?q=`) thay vì dropdown, và BE nên có API danh sách thành phố.
+
+## D16. Xử lý 401 theo `code` của BE (2026-12-09, F9)
+
+**Bối cảnh:** Task 2.6 (một phiên mỗi user) và khoá tài khoản làm phiên có thể kết thúc vì lý do khác "hết hạn". BE giờ gắn `code`
+vào 401: `TOKEN_EXPIRED`, `SESSION_REVOKED`, `ACCOUNT_DISABLED`.
+**Chọn:** Trong `api/client.ts`:
+- `ACCOUNT_DISABLED`: không refresh (BE đã thu hồi hết), xoá phiên, báo lý do `disabled`.
+- `SESSION_REVOKED`: vẫn refresh, vì **nâng** quyền không thu hồi refresh token. Refresh được → `tokenStore.notifyRenewed()` → AuthProvider tải lại `/users/me`
+  (menu và quyền vào trang đổi ngay). Refresh hỏng (đăng nhập máy khác, đổi mật khẩu, hạ quyền) → lý do `revoked`.
+- Còn lại: như cũ, lý do `expired`.
+Lý do giữ trong `AuthContext.endReason`, **không** trong `location.state`: lúc phiên kết thúc, `RequireRole` cũng tự `<Navigate replace>` về `/login`
+và đè mất state (test đã bắt được). Trang "Không có quyền" tự gọi `reloadUser()` một lần, phòng trường hợp vừa được cấp quyền.
+**Đánh đổi:** F5 trang khi phiên đã bị thu hồi thì chỉ thành "chưa đăng nhập" mà không có lý do (lúc khởi động chỉ có lỗi refresh, không có `code` của access token).
+

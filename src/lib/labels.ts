@@ -4,6 +4,7 @@ import type { EventStatus, Role } from '../api/types'
 export const ROLE_LABEL: Record<Role, string> = {
   CUSTOMER: 'Khách hàng',
   ORGANIZER: 'Nhà tổ chức',
+  STAFF: 'Nhân viên',
   ADMIN: 'Quản trị viên',
 }
 
