@@ -4,6 +4,7 @@ import { toApiError, type ApiError } from '../../api/client'
 import type { Role, UserResponse } from '../../api/types'
 import { ErrorBox } from '../../components/ErrorBox'
 import { FormField } from '../../components/FormField'
+import { Notice } from '../../components/Notice'
 import { Button } from '../../components/ui/Button'
 import { validateUserId } from '../../lib/adminValidation'
 import { formatDateTime } from '../../lib/format'
@@ -26,12 +27,15 @@ export function UsersPage() {
   const [saving, setSaving] = useState(false)
   // Lịch sử trong phiên này (BE chưa có API liệt kê user, nên không xem được danh sách đầy đủ).
   const [history, setHistory] = useState<Changed[]>([])
+  // Hiện thông báo thành công cho lần đổi gần nhất, ẩn khi bắt đầu nhập mã mới.
+  const [justChanged, setJustChanged] = useState(false)
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const invalid = validateUserId(userId)
     setIdError(invalid)
     setError(null)
+    setJustChanged(false)
     if (invalid) return
 
     setSaving(true)
@@ -39,6 +43,7 @@ export function UsersPage() {
       const user = await adminApi.changeRole(userId.trim(), { role })
       setHistory((prev) => [{ ...user, at: Date.now() }, ...prev.filter((u) => u.id !== user.id)])
       setUserId('')
+      setJustChanged(true)
     } catch (err) {
       const apiError = toApiError(err)
       if (apiError.code === 'RESOURCE_NOT_FOUND') setIdError('Không có tài khoản nào với mã này')
@@ -58,16 +63,18 @@ export function UsersPage() {
       <form onSubmit={submit} noValidate className="mt-8 rounded-2xl bg-surface p-5 ring-1 ring-line sm:p-6">
         <h2 className="text-lg font-extrabold tracking-tight">Đổi vai trò</h2>
 
-        {error && (
-          <div className="mt-4">
-            {error.code === 'ROLE_NOT_ASSIGNABLE' ? (
-              <p role="alert" className="rounded-xl bg-danger-soft px-4 py-3 text-sm text-danger">
-                {error.message}. Vai trò Quản trị viên chỉ đổi được trực tiếp trong cơ sở dữ liệu.
-              </p>
-            ) : (
-              <ErrorBox error={error} />
-            )}
-          </div>
+        {error &&
+          (error.code === 'ROLE_NOT_ASSIGNABLE' ? (
+            <Notice tone="error" className="mt-4" title={error.message}>
+              Vai trò Quản trị viên chỉ đổi được trực tiếp trong cơ sở dữ liệu.
+            </Notice>
+          ) : (
+            <ErrorBox error={error} className="mt-4" />
+          ))}
+        {!error && history[0] && justChanged && (
+          <Notice tone="success" className="mt-4" title={`Đã đổi ${history[0].fullName} thành ${ROLE_LABEL[history[0].role]}.`}>
+            Người này cần đăng xuất rồi đăng nhập lại để có quyền mới.
+          </Notice>
         )}
 
         <div className="mt-5 space-y-5">
@@ -77,6 +84,7 @@ export function UsersPage() {
             onChange={(v) => {
               setUserId(v)
               setIdError(null)
+              setJustChanged(false)
             }}
             error={idError ?? undefined}
             hint="Người dùng xem mã ở menu tài khoản (góc trên bên phải) và bấm nút sao chép."

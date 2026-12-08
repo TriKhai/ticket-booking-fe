@@ -7,6 +7,7 @@ import type { LoginRedirectState } from '../auth/AuthProvider'
 import { validateLogin, type FieldErrors } from '../auth/validation'
 import { AuthShell } from '../components/AuthShell'
 import { ErrorBox } from '../components/ErrorBox'
+import { Notice } from '../components/Notice'
 import { FormField } from '../components/FormField'
 import { Button } from '../components/ui/Button'
 
@@ -62,14 +63,14 @@ export function LoginPage() {
       }
     >
       {sessionExpired && !error && (
-        <p role="status" className="mb-6 rounded-xl bg-warn-soft px-4 py-3 text-sm text-warn">
+        <Notice tone="warning" className="mb-6">
           Phiên đăng nhập đã hết hạn. Đăng nhập lại để tiếp tục.
-        </p>
+        </Notice>
       )}
       {next && !sessionExpired && !error && (
-        <p role="status" className="mb-6 rounded-xl bg-accent-soft px-4 py-3 text-sm text-ink">
+        <Notice tone="warning" className="mb-6">
           Đăng nhập để tiếp tục tới trang bạn vừa mở.
-        </p>
+        </Notice>
       )}
       {error && (
         <div className="mb-6">

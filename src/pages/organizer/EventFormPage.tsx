@@ -8,6 +8,7 @@ import type { FieldErrors } from '../../auth/validation'
 import { ErrorBox } from '../../components/ErrorBox'
 import { EventCard } from '../../components/EventCard'
 import { FormField, SelectField, TextAreaField } from '../../components/FormField'
+import { Notice } from '../../components/Notice'
 import { CategoryIcon, IconPlus, IconX } from '../../components/icons'
 import { Button } from '../../components/ui/Button'
 import { buttonClass } from '../../components/ui/buttonClass'
@@ -429,29 +430,28 @@ function Section({ title, description, children }: { title: string; description?
 function SubmitError({ error, onReload }: { error: ApiError; onReload?: () => void }) {
   if (error.code === 'CONCURRENT_MODIFICATION' && onReload) {
     return (
-      <div role="alert" className="mt-6 rounded-xl border border-danger-line bg-danger-soft p-4 text-sm">
-        <p className="font-semibold">Sự kiện vừa được sửa ở nơi khác (tab khác hoặc người khác).</p>
-        <p className="mt-1 text-muted">
-          Để không ghi đè lên thay đổi đó, hãy tải bản mới nhất rồi sửa lại. Những gì bạn vừa nhập ở đây sẽ mất.
-        </p>
-        <Button variant="secondary" size="sm" className="mt-3" onClick={onReload}>
-          Tải bản mới nhất
-        </Button>
-      </div>
+      <Notice
+        tone="error"
+        className="mt-6"
+        title="Chưa lưu được: sự kiện vừa được sửa ở nơi khác (tab khác hoặc người khác)."
+        action={
+          <Button variant="secondary" size="sm" onClick={onReload}>
+            Tải bản mới nhất
+          </Button>
+        }
+      >
+        Để không ghi đè lên thay đổi đó, hãy tải bản mới nhất rồi sửa lại. Những gì bạn vừa nhập ở đây sẽ mất.
+      </Notice>
     )
   }
   if (error.code === 'VALIDATION_FAILED') {
     return (
-      <p role="alert" className="mt-6 rounded-xl bg-danger-soft px-4 py-3 text-sm text-danger">
-        Một số ô chưa hợp lệ, xem lỗi màu đỏ bên dưới.
-      </p>
+      <Notice tone="error" className="mt-6">
+        Chưa lưu được: một số ô chưa hợp lệ, xem lỗi màu đỏ bên dưới.
+      </Notice>
     )
   }
-  return (
-    <div className="mt-6">
-      <ErrorBox error={error} />
-    </div>
-  )
+  return <ErrorBox error={error} className="mt-6" />
 }
 
 function FormSkeleton() {

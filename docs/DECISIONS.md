@@ -101,3 +101,13 @@ Nhãn form ghi rõ "Giờ Việt Nam (GMT+7)".
 (stale-while-revalidate). Đổi `key` (sang trang khác, đổi bộ lọc) thì vẫn `loading` như cũ để không hiện nhầm dữ liệu của key khác.
 **Đánh đổi:** Có vài trăm ms hiện số cũ sau thao tác; chấp nhận vì luôn có thông báo thành công ngay.
 
+## D14. Màu thông báo theo kết quả; lỗi kỹ thuật không lộ ra giao diện (2026-12-09, U2)
+
+**Bối cảnh:** Thông báo thành công đang dùng màu hồng (accent), mỗi trang tự tô một kiểu. Khi BE chưa có endpoint, Spring trả
+404 không có `code`, FE in nguyên văn "No static resource api/v1/events." kèm "Mã lỗi: HTTP_404": người dùng không hiểu, và lộ chi tiết hệ thống.
+**Chọn:** Một component `Notice` với 3 tông cố định: thành công = xanh lá (token mới `success`), thất bại = đỏ (`danger`), cảnh báo = vàng (`warn`).
+`lib/errors.ts` chia lỗi làm 2 loại: **nghiệp vụ** (BE có `code` riêng, câu `detail` viết cho người dùng) → đỏ, giữ câu BE;
+**kỹ thuật** (`HTTP_<status>` do FE tự đặt khi BE không gắn code, 5xx, `INTERNAL_ERROR`, mất mạng, lỗi lạ) → cảnh báo vàng với câu chung dễ hiểu.
+Mã lỗi không hiện nữa (thay quyết định cũ trong `ErrorBox` là hiện mã để dễ đối chiếu); `code` vẫn dùng trong code để rẽ nhánh.
+**Đánh đổi:** Lập trình viên không thấy mã lỗi trên màn hình nữa: xem ở tab Network của DevTools (body ProblemDetail vẫn đầy đủ).
+

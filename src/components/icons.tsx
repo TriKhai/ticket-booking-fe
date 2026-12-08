@@ -57,6 +57,20 @@ export const IconLogOut = (p: IconProps) => (
   </Icon>
 )
 
+export const IconWarning = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M10.3 4.2L2.6 17.5A2 2 0 0 0 4.3 20.5h15.4a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z" />
+    <path d="M12 9.5v4M12 17h.01" />
+  </Icon>
+)
+
+export const IconCheckCircle = (p: IconProps) => (
+  <Icon {...p}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M8 12.5l2.7 2.7L16 9.8" />
+  </Icon>
+)
+
 export const IconAlert = (p: IconProps) => (
   <Icon {...p}>
     <circle cx="12" cy="12" r="9" />

@@ -8,12 +8,14 @@ import type { FieldErrors } from '../../auth/validation'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { ErrorBox } from '../../components/ErrorBox'
 import { FormField } from '../../components/FormField'
+import { Notice } from '../../components/Notice'
 import { CategoryIcon, IconExternal, IconPencil, IconPlus } from '../../components/icons'
 import { StatusBadge } from '../../components/StatusBadge'
 import { Button } from '../../components/ui/Button'
 import { buttonClass } from '../../components/ui/buttonClass'
 import { Skeleton } from '../../components/ui/Skeleton'
 import { validateTicket, MAX_TICKET_TYPES, type TicketDraft } from '../../lib/eventValidation'
+import { userMessage } from '../../lib/errors'
 import { formatDateTime, formatNumber, formatPrice } from '../../lib/format'
 import { useApi } from '../../lib/useApi'
 import { TicketFields, type EventNoticeState } from './EventFormPage'
@@ -142,15 +144,11 @@ function EventManager({ event, notice, onDone, onFailed }: ManagerProps) {
 
       <div aria-live="polite">
         {notice?.tone === 'success' && (
-          <p role="status" className="mt-6 rounded-xl bg-accent-soft px-4 py-3 text-sm font-medium">
+          <Notice tone="success" className="mt-6">
             {notice.text}
-          </p>
+          </Notice>
         )}
-        {notice?.tone === 'error' && (
-          <div className="mt-6">
-            <ErrorBox error={notice.error} />
-          </div>
-        )}
+        {notice?.tone === 'error' && <ErrorBox error={notice.error} className="mt-6" />}
       </div>
 
       <div className="mt-8 grid gap-6 lg:grid-cols-[22rem_1fr]">
@@ -317,7 +315,7 @@ function TicketRow({
       setError(
         apiError.code === 'QUANTITY_BELOW_SOLD'
           ? 'Không thể giảm xuống dưới số vé đã bán (có thể vừa có người mua). Tải lại trang để xem số mới.'
-          : apiError.message,
+          : userMessage(apiError),
       )
     } finally {
       setSaving(false)

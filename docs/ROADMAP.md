@@ -10,6 +10,7 @@ Gọi Claude làm một mục: `/feature F1`.
 | F0 | Khung dự án, quy trình, kiểm tra kết nối BE | Danh mục (2.1b) ✅ | ✅ Xong (2026-12-07) |
 | F1 | Đăng ký / đăng nhập / đăng xuất, tự refresh token | Auth (Mốc 1) ✅ | 🔄 chờ chạy thử trình duyệt |
 | U1 | Giao diện: bộ màu sáng/tối, component dùng chung, làm lại các trang hiện có | – | ✅ Xong (2026-12-08) |
+| U2 | Thông báo theo màu (xanh lá / đỏ / vàng), lỗi kỹ thuật thành cảnh báo dễ hiểu | – | ✅ Xong (2026-12-09) |
 | F2 | Menu theo role, chặn trang theo role | F1 | ✅ Xong (2026-12-08) |
 | F3 | ORGANIZER: danh sách event của tôi (phân trang) | 2.2 ✅ | ✅ Xong (2026-12-08) |
 | F4 | ORGANIZER: tạo / xem / sửa event, publish, huỷ, hạng vé | 2.2 ✅ | ✅ Xong (2026-12-08) |
@@ -59,6 +60,15 @@ Tiêu chí chấp nhận (✔ = đã kiểm bằng máy, 👀 = cần bạn ch�
 - [x] Đăng nhập / Đăng ký trong khung tấm vé (`AuthShell`). Trang 404 hình cuống vé.
 - [x] Kiểm bằng ảnh chụp Chrome headless: desktop + điện thoại (390px), sáng + tối, đã đăng nhập (giả lập API), lỗi form.
 - [x] Tôn trọng "giảm chuyển động" của hệ điều hành (`motion-reduce:`), focus bàn phím luôn thấy rõ.
+
+## U2 – Màu thông báo, lỗi kỹ thuật thân thiện ✅ (2026-12-09)
+
+Yêu cầu: thành công xanh lá, thất bại đỏ, cảnh báo vàng; không hiện lỗi kiểu "No static resource api/v1/events. Mã lỗi: HTTP_404". Quyết định: D14.
+Kiểm bằng Chrome headless (8/8 đạt), lỗi 404 giả lập đúng body Spring trả khi BE chưa có endpoint:
+- [x] Token `success` (+ `-soft`, `-line`) và `warn-line` cho cả 2 theme. Component `Notice` (icon + chữ, `role` alert/status).
+- [x] `ErrorBox`: lỗi kỹ thuật → vàng "Chưa thực hiện được lúc này" + nút Thử lại; lỗi nghiệp vụ → đỏ, câu BE. Bỏ dòng "Mã lỗi".
+- [x] Thay mọi hộp thông báo tự tô màu: lưu sự kiện / địa điểm / hạng vé (xanh lá), xung đột khi sửa, ô không hợp lệ (đỏ),
+      phiên hết hạn và "đăng nhập để tiếp tục" (vàng). Trang Người dùng thêm thông báo thành công khi đổi vai trò.
 
 ## F2 – Phân quyền giao diện ✅ (2026-12-08)
 

@@ -117,7 +117,7 @@ function CopyId({ id }: { id: string }) {
           aria-label={copied ? 'Đã sao chép mã tài khoản' : 'Sao chép mã tài khoản'}
           className="grid size-7 shrink-0 place-items-center rounded-md text-muted hover:bg-sunken hover:text-ink"
         >
-          {copied ? <IconCheck className="size-4 text-accent" /> : <IconCopy className="size-4" />}
+          {copied ? <IconCheck className="size-4 text-success" /> : <IconCopy className="size-4" />}
         </button>
       </div>
     </div>

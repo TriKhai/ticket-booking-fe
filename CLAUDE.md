@@ -26,7 +26,7 @@ src/
   api/         http.ts (fetch thô + ApiError), client.ts (request: gắn token, tự refresh), types.ts (khớp DTO BE), <module>.ts
   auth/        tokenStore (nơi duy nhất giữ token), session (refresh single-flight), AuthProvider + useAuth, validation
   lib/         hook và tiện ích dùng chung (useApi, theme, format ngày/số/tiền, labels)
-  components/  component dùng lại nhiều trang (Layout, ErrorBox, FormField, AuthShell, icons, ...)
+  components/  component dùng lại nhiều trang (Layout, Notice, ErrorBox, FormField, AuthShell, icons, ...)
   components/ui/  khối giao diện cơ bản: Button + buttonClass, fieldClass, Skeleton, Spinner
   pages/       mỗi màn hình một file <Tên>Page.tsx
   router.tsx   bảng định tuyến
@@ -39,6 +39,12 @@ docs/          API.md (hợp đồng với BE), ROADMAP.md (việc cần làm), 
 - **`src/api/types.ts` khớp 1-1 với DTO của BE.** Đổi kiểu ở đây phải đối chiếu file Java tương ứng và cập nhật `docs/API.md`.
 - **Lỗi**: mọi lỗi là `ApiError` (`status`, `code`, `message`, `fieldErrors`). Rẽ nhánh theo `code`
   (vd `CONCURRENT_MODIFICATION`), không theo câu chữ. `VALIDATION_FAILED` → hiện `fieldErrors` cạnh từng ô nhập.
+- **Thông báo (D14)**: dùng `<Notice tone>`, không tự tô màu hộp thông báo.
+  **Thành công = xanh lá** (`success`), **thất bại = đỏ** (`error`), **cảnh báo = vàng** (`warning`). Luôn có icon + chữ, không chỉ dựa vào màu.
+  Lỗi API hiện bằng `<ErrorBox>`: lỗi nghiệp vụ (BE có `code` riêng) → đỏ + câu của BE; lỗi **kỹ thuật**
+  (`HTTP_xxx`, 5xx, `INTERNAL_ERROR`, `NETWORK_ERROR`, `UNKNOWN`) → **cảnh báo vàng**, câu dễ hiểu.
+  **Không bao giờ** hiện câu chữ kỹ thuật của server (vd "No static resource api/v1/events.") hay mã lỗi lên giao diện.
+  Cần câu cho người dùng từ một `ApiError` thì dùng `userMessage()` (`lib/errors.ts`), không dùng thẳng `error.message`.
 - **Đọc dữ liệu**: dùng `useApi(key, fetcher)`, hiển thị đủ 3 trạng thái loading / error (`<ErrorBox>`) / success.
 - **Xác thực**: user hiện tại lấy từ `useAuth()`. Không đọc/ghi token ngoài `auth/tokenStore.ts`.
   Không gọi `/auth/refresh` ngoài `refreshSession()` (lý do: D7). API `/auth/*` gọi với `auth: false`.
@@ -51,7 +57,7 @@ docs/          API.md (hợp đồng với BE), ROADMAP.md (việc cần làm), 
   Trang theo role: thêm route con vào nhóm `RequireRole` trong `router.tsx`, menu thêm vào `NAV_ITEMS` (`auth/access.ts`).
 - **Giao diện**: chữ tiếng Việt. Style bằng class Tailwind, không tạo file CSS mới (chỉ có `src/index.css`).
 - **Màu (D9)**: chỉ dùng màu của bộ token: `bg-paper`, `bg-surface`, `bg-sunken`, `text-ink`, `text-muted`, `border-line`,
-  `bg-accent`/`text-on-accent`, `bg-stub`/`text-on-stub`, `danger`, `warn`. **Không** dùng màu Tailwind có sẵn (`slate-*`, `indigo-*`...)
+  `bg-accent`/`text-on-accent`, `bg-stub`/`text-on-stub`, `danger`, `warn`, `success`. **Không** dùng màu Tailwind có sẵn (`slate-*`, `indigo-*`...)
   vì chúng không tự đổi khi sang chế độ tối. Cần màu mới thì thêm biến vào cả `:root` và `.dark` trong `index.css`.
 - **Nút**: `<Button>` cho hành động, `<Link className={buttonClass()}>` cho điều hướng. Đang gửi: `<Button loading>`.
 - **Đang tải**: dùng `<Skeleton>` có kích thước gần đúng nội dung thật, không dùng chữ "Đang tải...".

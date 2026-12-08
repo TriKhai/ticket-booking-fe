@@ -1,33 +1,32 @@
 import type { ApiError } from '../api/client'
-import { IconAlert } from './icons'
+import { isTechnicalError, userMessage } from '../lib/errors'
+import { Notice } from './Notice'
 import { Button } from './ui/Button'
 
-type Props = { error: ApiError; onRetry?: () => void }
+type Props = { error: ApiError; onRetry?: () => void; className?: string }
 
-/** Hiển thị lỗi API thống nhất: câu thông báo + mã lỗi (để dễ đối chiếu với ErrorCode của BE). */
-export function ErrorBox({ error, onRetry }: Props) {
-  const backendDown = error.code === 'NETWORK_ERROR' || error.status >= 500
-
+/**
+ * Hiện lỗi API theo D14:
+ * - Lỗi kỹ thuật (HTTP_xxx, 5xx, mất mạng...) → cảnh báo VÀNG, câu dễ hiểu, không lộ câu chữ / mã lỗi của server.
+ * - Lỗi nghiệp vụ (BE có code riêng) → ĐỎ, dùng câu BE viết cho người dùng.
+ * Mã lỗi không hiện lên giao diện; code vẫn dùng để rẽ nhánh xử lý.
+ */
+export function ErrorBox({ error, onRetry, className }: Props) {
+  const technical = isTechnicalError(error)
   return (
-    <div role="alert" className="flex gap-3 rounded-xl border border-danger-line bg-danger-soft p-4 text-sm">
-      <IconAlert className="mt-0.5 size-5 shrink-0 text-danger" />
-      <div className="min-w-0 flex-1">
-        <p className="font-semibold text-ink">{error.message}</p>
-        {backendDown && (
-          <p className="mt-1 text-muted">
-            Không kết nối được máy chủ. Kiểm tra BE đã chạy chưa: trong thư mục <code>ticket-booking</code> chạy{' '}
-            <code>./run.sh</code>.
-          </p>
-        )}
-        <p className="mt-1 text-muted">
-          Mã lỗi: <code className="font-mono text-xs">{error.code}</code>
-        </p>
-        {onRetry && (
-          <Button variant="secondary" size="sm" onClick={onRetry} className="mt-3">
+    <Notice
+      tone={technical ? 'warning' : 'error'}
+      title={technical ? 'Chưa thực hiện được lúc này' : userMessage(error)}
+      className={className}
+      action={
+        onRetry && (
+          <Button variant="secondary" size="sm" onClick={onRetry}>
             Thử lại
           </Button>
-        )}
-      </div>
-    </div>
+        )
+      }
+    >
+      {technical && userMessage(error)}
+    </Notice>
   )
 }

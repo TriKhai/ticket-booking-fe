@@ -5,6 +5,7 @@ import type { VenueRequest, VenueResponse } from '../../api/types'
 import type { FieldErrors } from '../../auth/validation'
 import { ErrorBox } from '../../components/ErrorBox'
 import { FormField } from '../../components/FormField'
+import { Notice } from '../../components/Notice'
 import { IconMapPin, IconPencil, IconPlus, IconSearch } from '../../components/icons'
 import { Button } from '../../components/ui/Button'
 import { fieldClass } from '../../components/ui/fieldClass'
@@ -48,9 +49,9 @@ export function VenuesPage() {
 
       <div aria-live="polite">
         {notice && (
-          <p role="status" className="mt-6 rounded-xl bg-accent-soft px-4 py-3 text-sm font-medium">
+          <Notice tone="success" className="mt-6">
             {notice}
-          </p>
+          </Notice>
         )}
       </div>
 
