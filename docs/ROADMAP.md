@@ -132,3 +132,4 @@ vì BE không có API xoá địa điểm: tạo thật sẽ để rác vĩnh vi
 | B5 | Refresh token qua cookie `HttpOnly` thay vì body JSON (Mốc 7) | JS không đọc được refresh token → XSS không lấy được phiên 7 ngày (xem D5) | ⬜ |
 | B6 | JWT hết hạn/sai → 401 **body rỗng** (chỉ header `WWW-Authenticate`). Nên thêm `AuthenticationEntryPoint` trả ProblemDetail có `code` (vd `TOKEN_EXPIRED`) | Mọi lỗi cùng một định dạng; FE hiện tại đành nhận diện bằng status 401 | ⬜ |
 | B7 | `SecurityConfig`: dòng `GET /api/v1/events/**` bị khai báo 2 lần (dòng cũ chưa xoá khi thêm venues/categories) | Dọn code, không ảnh hưởng chạy | ⬜ |
+| B8 | API xoá hoặc ẩn địa điểm (`DELETE /admin/venues/{id}` hoặc cờ `active`) | Nhập sai địa điểm thì không gỡ được; test phải giả lập việc tạo địa điểm | ⬜ |
