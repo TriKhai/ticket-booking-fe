@@ -8,8 +8,9 @@ export default defineConfig({
   server: {
     // Dev: mọi request /api/** được Vite chuyển tiếp sang Spring Boot.
     // Trình duyệt chỉ thấy 1 origin (localhost:5173) nên KHÔNG cần cấu hình CORS ở BE.
+    // Đổi BE khi cần (vd chạy bản BE thứ hai để thử): BE_URL=http://localhost:8081 npm run dev
     proxy: {
-      '/api': 'http://localhost:8080',
+      '/api': process.env.BE_URL ?? 'http://localhost:8080',
     },
   },
 })

@@ -1,7 +1,7 @@
 # Hợp đồng API với BE
 
 > Nguồn sự thật là code BE (`../ticket-booking`). File này tóm tắt những gì FE dùng, đối chiếu lần cuối: **2026-12-07**
-> (BE nhánh `feature/m2-organizer-api`). Kiểu dữ liệu chi tiết nằm ở `src/api/types.ts`.
+> (BE nhánh `feature/m2-organizer-api`). Bổ sung sự kiện công khai: **2026-12-08** (BE `develop`, PR #7). Kiểu dữ liệu chi tiết nằm ở `src/api/types.ts`.
 > Đổi API: sửa BE → sửa `types.ts` → sửa file này. Có thể nhờ Claude chạy `/sync-api` để dò chỗ lệch.
 
 Prefix chung: `/api/v1`. Header xác thực: `Authorization: Bearer <accessToken>`.
@@ -57,6 +57,17 @@ Chưa có API liệt kê user, nên muốn đổi role phải biết sẵn `id` 
 | GET | `/venues` | công khai | | `VenueResponse[]` | |
 | POST | `/admin/venues` | ADMIN | `VenueRequest` | 201 `VenueResponse` | 400, 401, 403 |
 | PUT | `/admin/venues/{id}` | ADMIN | `VenueRequest` | 200 `VenueResponse` | 400, 404 |
+
+### Sự kiện công khai (`event/PublicEventController`) – không cần đăng nhập (F6)
+| Method | Path | Query | Trả về | Lỗi |
+|---|---|---|---|---|
+| GET | `/events` | `q, city, venueId, categoryCodes (lặp), from, to, priceFrom, priceTo, onlyAvailable, page, size (≤ 50), sort` | `PageResponse<EventSummary>` | 400 `INVALID_PARAMETER` (sort lạ) |
+| GET | `/events/{id}` | | `PublicEventDetail` (hạng vé xếp giá tăng dần) | 404 `RESOURCE_NOT_FOUND` |
+
+- Chỉ trả event `PUBLISHED`. Nháp / đã huỷ / không có → 404 (không phân biệt).
+- `q`: tên chứa chuỗi, **không phân biệt hoa thường**. `city`: khớp đúng tên (không phân biệt hoa thường). `categoryCodes` nhiều giá trị = HOẶC.
+- `priceFrom/priceTo/onlyAvailable`: có **ít nhất 1 hạng vé** thoả cùng lúc. `sort` chỉ nhận `startsAt | createdAt | title` (mặc định `startsAt`).
+- `onSale` = `saleStartsAt <= now < saleEndsAt`. `minPrice` null khi chưa có hạng vé.
 
 ### Sự kiện của ORGANIZER (`event/OrganizerEventController`) – quyền ORGANIZER
 Event không phải của mình → **404** ở mọi endpoint.

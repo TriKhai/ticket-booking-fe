@@ -1,6 +1,7 @@
 # Roadmap FE
 
-Mỗi mục làm trên một nhánh `feature/<mã>-<tên>`. Xong mục nào commit mục đó trên nhánh của nó, rồi merge vào `main` (`git switch main && git merge --no-ff feature/...`) và push lên GitHub.
+Mỗi mục làm trên một nhánh `feature/<mã>-<tên>` tách từ `develop`. Xong mục nào commit mục đó, rồi `git push -u origin <nhánh>` và mở PR vào `develop`
+(giống repo BE). Xong một mốc thì PR `develop` → `main`. Repo: GitHub `ticket-booking-fe` (đưa lên 2026-12-08).
 "Xong" nghĩa là: đạt mọi tiêu chí chấp nhận, `npm run check` xanh, đã chạy thử với BE thật.
 Gọi Claude làm một mục: `/feature F1`.
 
@@ -9,11 +10,11 @@ Gọi Claude làm một mục: `/feature F1`.
 | F0 | Khung dự án, quy trình, kiểm tra kết nối BE | Danh mục (2.1b) ✅ | ✅ Xong (2026-12-07) |
 | F1 | Đăng ký / đăng nhập / đăng xuất, tự refresh token | Auth (Mốc 1) ✅ | 🔄 chờ chạy thử trình duyệt |
 | U1 | Giao diện: bộ màu sáng/tối, component dùng chung, làm lại các trang hiện có | – | ✅ Xong (2026-12-08) |
-| F2 | Menu theo role, chặn trang theo role | F1 | ⬜ |
-| F3 | ORGANIZER: danh sách event của tôi (phân trang) | 2.2 ✅ | ⬜ |
+| F2 | Menu theo role, chặn trang theo role | F1 | ✅ Xong (2026-12-08) |
+| F3 | ORGANIZER: danh sách event của tôi (phân trang) | 2.2 ✅ | ✅ Xong (2026-12-08) |
 | F4 | ORGANIZER: tạo / xem / sửa event, publish, huỷ, hạng vé | 2.2 ✅ | ⬜ |
 | F5 | ADMIN: quản lý địa điểm, đổi role user | 2.0 ✅, 2.1b ✅ | ⬜ |
-| F6 | Trang công khai: danh sách + tìm kiếm event | **2.3 chưa có** | ⏸ chờ BE |
+| F6 | Trang công khai: danh sách + tìm kiếm event | 2.3 ✅ (BE PR #7) | ✅ Xong (2026-12-08) |
 | F7 | Đặt vé, giữ chỗ, đếm ngược, thanh toán | **Mốc 3–4 chưa có** | ⏸ chờ BE |
 | F8 | Vé QR của tôi, màn soát vé cho STAFF | **Mốc 5, 2.5 chưa có** | ⏸ chờ BE |
 
@@ -59,16 +60,36 @@ Tiêu chí chấp nhận (✔ = đã kiểm bằng máy, 👀 = cần bạn ch�
 - [x] Kiểm bằng ảnh chụp Chrome headless: desktop + điện thoại (390px), sáng + tối, đã đăng nhập (giả lập API), lỗi form.
 - [x] Tôn trọng "giảm chuyển động" của hệ điều hành (`motion-reduce:`), focus bàn phím luôn thấy rõ.
 
-## F2 – Phân quyền giao diện
+## F2 – Phân quyền giao diện ✅ (2026-12-08)
 
-- [ ] Menu hiện theo role: CUSTOMER (trang chủ), ORGANIZER (+ Sự kiện của tôi), ADMIN (+ Quản trị).
-- [ ] Route guard: chưa đăng nhập → `/login?next=...`; sai role → trang "Không có quyền".
-- [ ] Sau khi đăng nhập quay lại đúng trang `next`.
+Kiểm bằng Chrome headless + BE thật (nhánh BE `develop`), 10/10 đạt:
+- [x] Menu theo role (`auth/access.ts` → `NAV_ITEMS`): mọi người (Trang chủ), ORGANIZER (+ Sự kiện của tôi),
+      ADMIN (+ Địa điểm, Người dùng). BE không có phân cấp role nên ADMIN **không** thấy menu ORGANIZER. Màn hẹp: menu thành hàng thứ 2.
+- [x] `RequireRole`: đang khôi phục phiên → chờ (F5 không bị đá ra); chưa đăng nhập → `/login?next=<trang + query>`;
+      sai role → trang "Không có quyền" ngay tại URL đó.
+- [x] Đăng nhập / đăng ký xong quay lại đúng `next` (giữ cả `?page=2`). Phiên hết hạn giữa chừng cũng nhớ `next`.
+- [x] `safeNext()` chặn open redirect (`next=//evil.example` → về `/`).
 
-## F3 – Danh sách event của ORGANIZER
+## F6 – Sự kiện công khai ✅ (2026-12-08)
 
-- [ ] `/organizer/events`: bảng tiêu đề, địa điểm, giờ bắt đầu (giờ VN), trạng thái (nhãn màu).
-- [ ] Phân trang bằng `?page=` trên URL (bấm F5 vẫn ở đúng trang). Trạng thái rỗng có nút "Tạo sự kiện".
+Kiểm bằng Chrome headless + BE thật với dữ liệu tạo qua API (5 địa điểm, 8 sự kiện publish + 1 nháp), 19/19 đạt:
+- [x] Trang chủ: tấm vé ở banner là **sự kiện gần nhất** (bấm vào xem chi tiết; chưa có sự kiện thì hiện số liệu danh mục),
+      6 sự kiện "Sắp diễn ra", ô thể loại bấm để lọc.
+- [x] `/events`: tìm theo tên, lọc thể loại (nhiều, HOẶC), thành phố, mức giá, chỉ còn vé; sắp xếp (sắp diễn ra / mới đăng / tên).
+      **Mọi bộ lọc nằm trên URL** (D11): F5, Back, gửi link đều giữ kết quả. Phân trang `?page=` (đếm từ 1 trên URL).
+      Chỉ hiện sự kiện chưa diễn ra (`from` = lúc mở trang).
+- [x] `/events/:id`: thể loại, thời gian (giờ VN), địa điểm, giới thiệu (giữ xuống dòng), hạng vé (giá, thanh còn/tổng, tối đa mỗi đơn),
+      trạng thái bán: đang bán / mở bán lúc ... / đã ngừng. Nút "Đặt vé" khoá (chờ F7).
+- [x] Sự kiện nháp, đã huỷ, id sai → trang "Không tìm thấy sự kiện" (không lộ nháp).
+- [x] Thẻ sự kiện `EventCard` (cuống vé có ngày), `Pagination` dùng chung cho F3.
+
+## F3 – Danh sách event của ORGANIZER ✅ (2026-12-08)
+
+Kiểm bằng Chrome headless + BE thật (organizer mới, tạo 12 sự kiện qua API), 7/7 đạt:
+- [x] `/organizer/events`: bảng tiêu đề, địa điểm, giờ bắt đầu (giờ VN, ghi "Đã diễn ra" nếu đã qua), trạng thái (`StatusBadge`:
+      Nháp xám, Đã công bố vàng, Đã huỷ đỏ, luôn có chữ). Màn hẹp: danh sách thẻ thay cho bảng.
+- [x] Phân trang `?page=` (đếm từ 1, 10 dòng/trang): bấm trang, F5, nút Trước đều đúng. Trạng thái rỗng có nút "Tạo sự kiện".
+- [x] `api/organizer.ts` có đủ endpoint ORGANIZER (dùng cho F4).
 
 ## F4 – Tạo / sửa event
 
@@ -92,7 +113,7 @@ Tiêu chí chấp nhận (✔ = đã kiểm bằng máy, 👀 = cần bạn ch�
 | B1 | `GlobalExceptionHandler.java` dòng 37: `AccessDeniedExceptionxong ro.class` gõ nhầm → BE không compile | Không chạy được BE | ✅ đã sửa (2026-12-07) |
 | B2 | `UserResponse.createAt` → `createdAt` | Tên field sai chính tả lộ ra API | ⬜ |
 | B3 | `GET /admin/users?q=` (tìm user theo email, phân trang) | F5 đổi role mà không phải biết id | ⬜ |
-| B4 | API công khai liệt kê / tìm event (Task 2.3) | F6 | ⬜ |
+| B4 | API công khai liệt kê / tìm event (Task 2.3) | F6 | ✅ BE PR #7 |
 | B5 | Refresh token qua cookie `HttpOnly` thay vì body JSON (Mốc 7) | JS không đọc được refresh token → XSS không lấy được phiên 7 ngày (xem D5) | ⬜ |
 | B6 | JWT hết hạn/sai → 401 **body rỗng** (chỉ header `WWW-Authenticate`). Nên thêm `AuthenticationEntryPoint` trả ProblemDetail có `code` (vd `TOKEN_EXPIRED`) | Mọi lỗi cùng một định dạng; FE hiện tại đành nhận diện bằng status 401 | ⬜ |
 | B7 | `SecurityConfig`: dòng `GET /api/v1/events/**` bị khai báo 2 lần (dòng cũ chưa xoá khi thêm venues/categories) | Dọn code, không ảnh hưởng chạy | ⬜ |

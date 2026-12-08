@@ -32,3 +32,34 @@ export const formatDate = (value: string | Date) => dateFormat.format(new Date(v
 
 /** ISO UTC (hoặc Date) → "31/12/2026, 20:00" theo giờ Việt Nam */
 export const formatDateTime = (value: string | Date) => dateTimeFormat.format(new Date(value))
+
+const partsFormat = new Intl.DateTimeFormat('vi-VN', {
+  timeZone: TIME_ZONE,
+  weekday: 'long',
+  day: 'numeric',
+  month: 'numeric',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+})
+
+/**
+ * Tách ngày giờ (giờ VN) thành từng phần để trình bày tự do, vd khối ngày trên thẻ sự kiện:
+ * "2026-12-31T13:00:00Z" → { day: '31', month: '12', year: '2026', weekday: 'Thứ Năm', time: '20:00' }
+ */
+export function dateParts(value: string | Date) {
+  const parts = Object.fromEntries(partsFormat.formatToParts(new Date(value)).map((p) => [p.type, p.value]))
+  const weekday = String(parts.weekday ?? '')
+  return {
+    day: String(parts.day ?? ''),
+    month: String(parts.month ?? ''),
+    year: String(parts.year ?? ''),
+    weekday: weekday.charAt(0).toUpperCase() + weekday.slice(1),
+    time: `${parts.hour}:${parts.minute}`,
+  }
+}
+
+/** Giá vé: 0 → "Miễn phí", null → "Chưa có giá". */
+export const formatPrice = (value: number | null) =>
+  value === null ? 'Chưa có giá' : value === 0 ? 'Miễn phí' : formatMoney(value)

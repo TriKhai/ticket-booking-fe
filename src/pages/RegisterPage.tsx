@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
-import { Link, Navigate, useNavigate } from 'react-router'
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
 import { toApiError, type ApiError } from '../api/client'
+import { safeNext } from '../auth/access'
 import { useAuth } from '../auth/authContext'
 import { validateRegister, type FieldErrors } from '../auth/validation'
 import { AuthShell } from '../components/AuthShell'
@@ -12,13 +13,17 @@ import { Button } from '../components/ui/Button'
 export function RegisterPage() {
   const { status, register } = useAuth()
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  // Trang cần quay lại sau khi đăng nhập (RequireRole gắn vào). Không có / không hợp lệ thì về trang chủ.
+  const next = safeNext(searchParams.get('next'))
+  const withNext = (path: string) => (next ? `${path}?next=${encodeURIComponent(next)}` : path)
 
   const [form, setForm] = useState({ fullName: '', email: '', password: '' })
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
   const [error, setError] = useState<ApiError | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
-  if (status === 'authenticated') return <Navigate to="/" replace />
+  if (status === 'authenticated') return <Navigate to={next ?? '/'} replace />
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -30,7 +35,7 @@ export function RegisterPage() {
     setSubmitting(true)
     try {
       await register({ fullName: form.fullName.trim(), email: form.email.trim(), password: form.password })
-      navigate('/', { replace: true })
+      navigate(next ?? '/', { replace: true })
     } catch (err) {
       const apiError = toApiError(err)
       // EMAIL_ALREADY_USED không phải lỗi validation nhưng gắn vào ô email thì dễ hiểu hơn.
@@ -51,7 +56,7 @@ export function RegisterPage() {
       footer={
         <>
           Đã có tài khoản?{' '}
-          <Link to="/login" className="font-semibold text-accent hover:underline">
+          <Link to={withNext('/login')} className="font-semibold text-accent hover:underline">
             Đăng nhập
           </Link>
         </>
