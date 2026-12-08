@@ -36,7 +36,7 @@ export function ConfirmDialog({ open, title, children, confirmLabel, tone = 'pri
         if (busy) e.preventDefault() // đang gửi thì không cho Esc đóng giữa chừng
       }}
       aria-labelledby="confirm-title"
-      className="m-auto w-[min(28rem,calc(100%-2rem))] rounded-2xl bg-surface p-0 text-ink shadow-ticket ring-1 ring-line backdrop:bg-ink/40 backdrop:backdrop-blur-sm"
+      className="m-auto w-[min(28rem,calc(100%-2rem))] rounded-2xl bg-surface p-0 text-ink shadow-ticket ring-1 ring-line backdrop:bg-scrim backdrop:backdrop-blur-sm"
     >
       <div className="p-6">
         <h2 id="confirm-title" className="text-xl font-extrabold tracking-tight">

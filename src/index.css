@@ -14,6 +14,7 @@
   --c-paper: #f3f5fb;       /* nền trang */
   --c-surface: #ffffff;     /* thẻ, ô nhập, menu */
   --c-sunken: #e8ecf6;      /* nền lõm: skeleton, hover */
+  --c-scrim: rgb(20 26 51 / 0.45); /* lớp phủ sau hộp thoại */
   --c-ink: #141a33;         /* chữ chính: mực xanh navy */
   --c-muted: #586079;       /* chữ phụ */
   --c-line: #d9deeb;        /* viền */
@@ -36,6 +37,7 @@
   --c-paper: #0f1328;
   --c-surface: #171c37;
   --c-sunken: #22284a;
+  --c-scrim: rgb(2 4 12 / 0.7);
   --c-ink: #eceffa;
   --c-muted: #9aa3c4;
   --c-line: #2b3258;
@@ -59,6 +61,7 @@
   --color-surface: var(--c-surface);
   --color-sunken: var(--c-sunken);
   --color-ink: var(--c-ink);
+  --color-scrim: var(--c-scrim);
   --color-muted: var(--c-muted);
   --color-line: var(--c-line);
   --color-accent: var(--c-accent);
