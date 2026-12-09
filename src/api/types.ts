@@ -31,9 +31,22 @@ export type PageResponse<T> = {
 }
 
 // ---------- Auth & user ----------
-export type Role = 'CUSTOMER' | 'ORGANIZER' | 'ADMIN'
+/** Role.java. STAFF: nhân viên soát vé, được organizer phân công theo sự kiện (Task 2.5). */
+export type Role = 'CUSTOMER' | 'ORGANIZER' | 'STAFF' | 'ADMIN'
 
 export type RegisterRequest = { email: string; password: string; fullName: string }
+/** BE: user/UpdateProfileRequest.java – fullName bắt buộc, ≤ 100. */
+export type UpdateProfileRequest = { fullName: string }
+
+/** BE: auth/dto/ChangePasswordRequest.java – newPassword 8–72 ký tự. */
+export type ChangePasswordRequest = { currentPassword: string; newPassword: string }
+
+/** BE: auth/dto/ForgotPasswordRequest.java */
+export type ForgotPasswordRequest = { email: string }
+
+/** BE: auth/dto/ResetPasswordRequest.java – token lấy từ link trong mail (≤ 100 ký tự). */
+export type ResetPasswordRequest = { token: string; newPassword: string }
+
 export type LoginRequest = { email: string; password: string }
 export type RefreshRequest = { refreshToken: string }
 
@@ -57,7 +70,8 @@ export type UserResponse = {
 export type ChangeRoleRequest = { role: Role }
 
 // ---------- Danh mục ----------
-export type CategoryResponse = { id: number; code: string; name: string }
+/** active=false: admin đã ẩn. API công khai chỉ trả thể loại đang dùng. */
+export type CategoryResponse = { id: number; code: string; name: string; active: boolean }
 
 export type VenueRequest = { name: string; address: string; city: string; capacity: number | null }
 export type VenueResponse = {
@@ -66,7 +80,12 @@ export type VenueResponse = {
   address: string
   city: string
   capacity: number | null
+  /** API công khai chỉ trả địa điểm đang dùng (luôn true); admin thấy cả địa điểm đã ẩn. */
+  active: boolean
 }
+
+/** Tham số GET /venues (công khai) và /admin/venues. Kết quả là PageResponse (trước đây là mảng). */
+export type VenueSearchParams = { q?: string; city?: string; active?: boolean; page?: number; size?: number; sort?: string }
 
 // ---------- Sự kiện & hạng vé ----------
 export type EventStatus = 'DRAFT' | 'PUBLISHED' | 'CANCELLED'
@@ -125,6 +144,18 @@ export type OrganizerEventSummary = {
 /** delta > 0: thêm vé, delta < 0: bớt vé (không thấp hơn số đã bán), khác 0. */
 export type QuantityChangeRequest = { delta: number }
 
+/** GET /organizer/events: lọc theo trạng thái + tìm trong tên (đều tuỳ chọn). Mặc định sắp startsAt giảm dần, size 20. */
+export type OrganizerEventSearchParams = { status?: EventStatus; q?: string; page?: number; size?: number }
+
+/** event/dto/TicketTypeUpdateRequest.java – sửa hạng vé. Không có số lượng (đổi bằng PATCH .../quantity). */
+export type TicketTypeUpdateRequest = { name: string; price: number; maxPerOrder: number }
+
+/** event/dto/StaffCandidate.java – STAFF đang hoạt động, organizer chọn để phân công (GET /organizer/staff). */
+export type StaffCandidate = { userId: Uuid; email: string; fullName: string }
+
+/** event/dto/StaffResponse.java – nhân viên đã phân công cho một sự kiện. */
+export type StaffResponse = StaffCandidate & { assignedAt: string }
+
 // ---------- Sự kiện công khai (event/PublicEventController, F6) ----------
 /** EventSummary.java: một dòng trong kết quả tìm kiếm. Chỉ event PUBLISHED. */
 export type EventSummary = {
@@ -169,3 +200,95 @@ export type EventSearchParams = {
   /** Chỉ startsAt | createdAt | title (EventSorts.java), vd "startsAt,asc". */
   sort?: string
 }
+
+// ---------- Quản trị (F13) ----------
+/** user/AdminUserResponse.java – bản cho admin: thêm `enabled`. Ở đây BE đặt đúng tên `createdAt`. */
+export type AdminUserResponse = {
+  id: Uuid
+  email: string
+  fullName: string
+  role: Role
+  /** false = đã bị khoá: mọi phiên bị đá, không đăng nhập được. */
+  enabled: boolean
+  createdAt: IsoInstant
+}
+
+/** GET /admin/users: q tìm trong email và họ tên. Mặc định size 20, sắp createdAt giảm dần. */
+export type AdminUserSearchParams = { q?: string; role?: Role; enabled?: boolean; page?: number; size?: number }
+
+/** user/EnabledRequest.java – khoá (false) / mở khoá (true). */
+export type EnabledRequest = { enabled: boolean }
+
+/** event/dto/ActiveRequest.java – ẩn (false) / dùng lại (true) địa điểm, thể loại. */
+export type ActiveRequest = { active: boolean }
+
+/** admin/AdminStatsResponse.java. Map có đủ mọi role / trạng thái (chưa có thì = 0). */
+export type AdminStatsResponse = {
+  usersByRole: Record<Role, number>
+  disabledUsers: number
+  eventsByStatus: Record<EventStatus, number>
+  /** Vé của các sự kiện đang PUBLISHED. taken = total - available = đang giữ chỗ + đã bán. */
+  tickets: { total: number; available: number; taken: number }
+}
+
+/** event/dto/OrganizerInfo.java – ban tổ chức. BE ghi có thể null (về lý thuyết, khi user bị xoá). */
+export type OrganizerInfo = { id: Uuid; email: string; fullName: string }
+
+/** event/dto/AdminEventSummary.java – một dòng trong GET /admin/events (mọi trạng thái, mọi organizer). */
+export type AdminEventSummary = {
+  id: Uuid
+  title: string
+  venueName: string
+  city: string
+  startsAt: IsoInstant
+  status: EventStatus
+  organizer: OrganizerInfo | null
+}
+
+/** event/dto/AdminEventDetail.java – đúng chi tiết organizer thấy + ai là ban tổ chức. */
+export type AdminEventDetail = { event: EventResponse; organizer: OrganizerInfo | null }
+
+/** GET /admin/events. Khoảng [from, to) áp vào startsAt. Mặc định size 20, sắp startsAt giảm dần. */
+export type AdminEventSearchParams = {
+  q?: string
+  status?: EventStatus
+  organizerId?: Uuid
+  from?: IsoInstant
+  to?: IsoInstant
+  page?: number
+  size?: number
+}
+
+/** event/dto/CategoryCreateRequest.java – code: A-Z, 0-9, _ (bắt đầu bằng chữ), ≤ 30; name ≤ 100. */
+export type CategoryCreateRequest = { code: string; name: string }
+
+/** event/dto/CategoryUpdateRequest.java – chỉ đổi tên, code cố định. */
+export type CategoryUpdateRequest = { name: string }
+
+// ---------- Đặt vé (booking/, Mốc 3 – F7a) ----------
+/**
+ * BookingStatus.java. Mốc 3 làm HELD / EXPIRED / CANCELLED; PAID, REFUNDED có từ Mốc 4.
+ * HELD mà holdExpiresAt đã qua: job của BE (quét 15 giây/lần) chưa kịp đổi → FE coi là hết hạn (D20).
+ */
+export type BookingStatus = 'HELD' | 'PAID' | 'EXPIRED' | 'CANCELLED' | 'REFUNDED'
+
+/** booking/HoldRequest.java – 1..10 dòng, không trùng hạng vé; mỗi dòng 1..10 vé và ≤ maxPerOrder của hạng. */
+export type HoldRequest = {
+  eventId: Uuid
+  items: { ticketTypeId: Uuid; quantity: number }[]
+}
+
+/** booking/dto/BookingResponse.java. Chưa có tên sự kiện / tên hạng vé (Cần BE B10). */
+export type BookingResponse = {
+  id: Uuid
+  eventId: Uuid
+  status: BookingStatus
+  totalAmount: number
+  holdExpiresAt: IsoInstant
+  createdAt: IsoInstant
+  /** unitPrice: giá chốt lúc giữ chỗ (organizer đổi giá sau đó không ảnh hưởng). */
+  items: { ticketTypeId: Uuid; quantity: number; unitPrice: number }[]
+}
+
+/** booking/dto/BookingSummary.java – một dòng của GET /bookings/me. */
+export type BookingSummary = Omit<BookingResponse, 'items'>

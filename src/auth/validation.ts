@@ -30,3 +30,38 @@ export function validateRegister(form: RegisterRequest): FieldErrors {
   if (form.password.length < 8 || form.password.length > 72) errors.password = 'Mật khẩu từ 8 đến 72 ký tự'
   return errors
 }
+
+function checkNewPassword(password: string, confirm: string, errors: FieldErrors) {
+  if (password.length < 8 || password.length > 72) errors.newPassword = 'Mật khẩu từ 8 đến 72 ký tự'
+  else if (confirm !== password) errors.confirmPassword = 'Hai lần nhập mật khẩu chưa khớp'
+}
+
+export function validateProfile(fullName: string): FieldErrors {
+  const errors: FieldErrors = {}
+  if (!fullName.trim()) errors.fullName = 'Vui lòng nhập họ tên'
+  else if (fullName.trim().length > 100) errors.fullName = 'Họ tên tối đa 100 ký tự'
+  return errors
+}
+
+/** BE: ChangePasswordRequest. Ô "nhập lại" chỉ có ở FE, BE không nhận. */
+export function validateChangePassword(form: { currentPassword: string; newPassword: string; confirmPassword: string }): FieldErrors {
+  const errors: FieldErrors = {}
+  if (!form.currentPassword) errors.currentPassword = 'Vui lòng nhập mật khẩu hiện tại'
+  checkNewPassword(form.newPassword, form.confirmPassword, errors)
+  if (!errors.newPassword && form.newPassword === form.currentPassword && form.currentPassword) {
+    errors.newPassword = 'Mật khẩu mới phải khác mật khẩu hiện tại'
+  }
+  return errors
+}
+
+export function validateForgotPassword(email: string): FieldErrors {
+  const errors: FieldErrors = {}
+  checkEmail(email, errors)
+  return errors
+}
+
+export function validateResetPassword(form: { newPassword: string; confirmPassword: string }): FieldErrors {
+  const errors: FieldErrors = {}
+  checkNewPassword(form.newPassword, form.confirmPassword, errors)
+  return errors
+}

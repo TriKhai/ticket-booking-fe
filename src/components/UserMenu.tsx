@@ -1,7 +1,8 @@
 import { useEffect, useId, useRef, useState } from 'react'
+import { Link } from 'react-router'
 import type { UserResponse } from '../api/types'
 import { ROLE_LABEL } from '../lib/labels'
-import { IconCheck, IconChevronDown, IconCopy, IconLogOut } from './icons'
+import { IconCheck, IconChevronDown, IconCopy, IconLogOut, IconTicket, IconUser } from './icons'
 
 /** Tên Việt gọi theo chữ cuối: "Nguyễn Văn An" → "A". */
 function initialOf(fullName: string) {
@@ -73,6 +74,22 @@ export function UserMenu({ user, onLogout }: Props) {
           </div>
           <CopyId id={user.id} />
           <div className="border-t border-line p-1.5">
+            <Link
+              to="/account"
+              onClick={() => setOpen(false)}
+              className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm text-ink hover:bg-sunken"
+            >
+              <IconUser className="size-4 text-muted" />
+              Tài khoản
+            </Link>
+            <Link
+              to="/bookings"
+              onClick={() => setOpen(false)}
+              className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm text-ink hover:bg-sunken"
+            >
+              <IconTicket className="size-4 text-muted" />
+              Đơn của tôi
+            </Link>
             <button
               type="button"
               onClick={() => {
@@ -92,8 +109,8 @@ export function UserMenu({ user, onLogout }: Props) {
 }
 
 /**
- * Mã tài khoản + nút sao chép. Admin cần mã này để đổi role (BE chưa có API tìm user theo email – ROADMAP B3),
- * nên người dùng muốn thành ORGANIZER chép mã gửi cho admin.
+ * Mã tài khoản + nút sao chép (F5). Từ F13 admin tìm được người dùng theo email, nhưng mã vẫn hữu ích
+ * khi báo lỗi / nhờ hỗ trợ (không trùng, không đổi).
  */
 function CopyId({ id }: { id: string }) {
   const [copied, setCopied] = useState(false)
@@ -117,7 +134,7 @@ function CopyId({ id }: { id: string }) {
           aria-label={copied ? 'Đã sao chép mã tài khoản' : 'Sao chép mã tài khoản'}
           className="grid size-7 shrink-0 place-items-center rounded-md text-muted hover:bg-sunken hover:text-ink"
         >
-          {copied ? <IconCheck className="size-4 text-accent" /> : <IconCopy className="size-4" />}
+          {copied ? <IconCheck className="size-4 text-success" /> : <IconCopy className="size-4" />}
         </button>
       </div>
     </div>

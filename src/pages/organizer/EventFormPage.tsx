@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { catalogApi } from '../../api/catalog'
 import { toApiError, type ApiError } from '../../api/client'
@@ -8,6 +8,8 @@ import type { FieldErrors } from '../../auth/validation'
 import { ErrorBox } from '../../components/ErrorBox'
 import { EventCard } from '../../components/EventCard'
 import { FormField, SelectField, TextAreaField } from '../../components/FormField'
+import { Notice } from '../../components/Notice'
+import { Section } from '../../components/Section'
 import { CategoryIcon, IconPlus, IconX } from '../../components/icons'
 import { Button } from '../../components/ui/Button'
 import { buttonClass } from '../../components/ui/buttonClass'
@@ -90,7 +92,7 @@ type FormProps =
 
 function EventForm({ mode, initial, event, onReload }: FormProps) {
   const navigate = useNavigate()
-  const venues = useApi('venues', (signal) => catalogApi.listVenues(signal))
+  const venues = useApi('venues', (signal) => catalogApi.listAllVenues(signal))
   const categories = useApi('categories', (signal) => catalogApi.listCategories(signal))
 
   const [values, setValues] = useState(initial)
@@ -107,6 +109,19 @@ function EventForm({ mode, initial, event, onReload }: FormProps) {
     touchedCategories || categories.status !== 'success' || !event
       ? values.categoryIds
       : categories.data.filter((c) => event.categories.includes(c.code)).map((c) => c.id)
+  // Thể loại của sự kiện mà admin đã ẩn: API công khai không trả nữa nên FE không biết id để gửi lại → lưu sẽ bị bỏ.
+  const hiddenCategoryCodes =
+    event && categories.status === 'success'
+      ? event.categories.filter((code) => !categories.data.some((c) => c.code === code))
+      : []
+
+  // Địa điểm đang dùng + địa điểm cũ của sự kiện nếu admin đã ẩn nó (BE cho phép GIỮ nguyên, không cho chọn mới).
+  const venueOptions =
+    venues.status !== 'success'
+      ? []
+      : event && !venues.data.some((v) => v.id === event.venue.id)
+        ? [...venues.data, event.venue]
+        : venues.data
 
   const set = <K extends keyof EventFormValues>(key: K, value: EventFormValues[K]) =>
     setValues((prev) => ({ ...prev, [key]: value }))
@@ -166,7 +181,7 @@ function EventForm({ mode, initial, event, onReload }: FormProps) {
   }
 
   // Thẻ xem trước: đúng component khách sẽ thấy ở trang công khai.
-  const venue = venues.status === 'success' ? venues.data.find((v) => v.id === values.venueId) : undefined
+  const venue = venueOptions.find((v) => v.id === values.venueId)
   const prices = values.ticketTypes.filter((t) => t.price !== '').map((t) => Number(t.price)).filter(isPrice)
   const preview: EventSummary = {
     id: 'preview',
@@ -223,12 +238,11 @@ function EventForm({ mode, initial, event, onReload }: FormProps) {
                 disabled={venues.status !== 'success'}
               >
                 <option value="">{venues.status === 'loading' ? 'Đang tải địa điểm...' : 'Chọn địa điểm'}</option>
-                {venues.status === 'success' &&
-                  venues.data.map((v) => (
-                    <option key={v.id} value={v.id}>
-                      {v.name} ({v.city})
-                    </option>
-                  ))}
+                {venueOptions.map((v) => (
+                  <option key={v.id} value={v.id}>
+                    {v.name} ({v.city}){v.active ? '' : ' – đã ngừng sử dụng'}
+                  </option>
+                ))}
               </SelectField>
               <fieldset>
                 <legend className="mb-1.5 text-sm font-semibold">Thể loại</legend>
@@ -256,6 +270,12 @@ function EventForm({ mode, initial, event, onReload }: FormProps) {
                 <p className={`mt-1.5 text-sm ${fieldErrors.categoryIds ? 'text-danger' : 'text-muted'}`}>
                   {fieldErrors.categoryIds ?? `Chọn 1 đến 3 thể loại (đã chọn ${categoryIds.length}).`}
                 </p>
+                {hiddenCategoryCodes.length > 0 && (
+                  <Notice tone="warning" className="mt-3">
+                    Sự kiện đang có thể loại đã ngừng sử dụng ({hiddenCategoryCodes.join(', ')}). Lưu thay đổi sẽ bỏ thể loại
+                    này khỏi sự kiện.
+                  </Notice>
+                )}
               </fieldset>
             </div>
           </Section>
@@ -364,15 +384,20 @@ export function TicketFields({
   errors,
   prefix,
   onChange,
+  withQuantity = true,
 }: {
   ticket: Omit<TicketDraft, 'key'>
   errors: FieldErrors
   prefix: string
   onChange: (patch: Partial<TicketDraft>) => void
+  /** false khi sửa hạng vé đã có: số lượng đổi bằng nút "Đổi số lượng" riêng. */
+  withQuantity?: boolean
 }) {
   const price = Number(ticket.price)
   return (
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-[1.4fr_1fr_1fr_0.8fr]">
+    <div
+      className={`grid gap-4 sm:grid-cols-2 ${withQuantity ? 'xl:grid-cols-[1.4fr_1fr_1fr_0.8fr]' : 'xl:grid-cols-[1.4fr_1fr_0.8fr]'}`}
+    >
       <FormField
         label="Tên hạng"
         value={ticket.name}
@@ -392,15 +417,17 @@ export function TicketFields({
         error={errors[`${prefix}.price`]}
         hint={ticket.price !== '' && isPrice(price) ? (price === 0 ? 'Miễn phí' : formatMoney(price)) : undefined}
       />
-      <FormField
-        label="Số lượng"
-        type="number"
-        inputMode="numeric"
-        min={1}
-        value={ticket.totalQuantity}
-        onChange={(v) => onChange({ totalQuantity: v })}
-        error={errors[`${prefix}.totalQuantity`]}
-      />
+      {withQuantity && (
+        <FormField
+          label="Số lượng"
+          type="number"
+          inputMode="numeric"
+          min={1}
+          value={ticket.totalQuantity}
+          onChange={(v) => onChange({ totalQuantity: v })}
+          error={errors[`${prefix}.totalQuantity`]}
+        />
+      )}
       <FormField
         label="Tối đa/đơn"
         type="number"
@@ -415,43 +442,32 @@ export function TicketFields({
   )
 }
 
-function Section({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
-  return (
-    <section className="rounded-2xl bg-surface p-5 ring-1 ring-line sm:p-6">
-      <h2 className="text-lg font-extrabold tracking-tight">{title}</h2>
-      {description && <p className="mt-1 text-sm text-muted">{description}</p>}
-      <div className="mt-5">{children}</div>
-    </section>
-  )
-}
-
 /** Lỗi khi lưu. Sửa trùng lúc với người khác (version cũ) thì cho tải bản mới nhất. */
 function SubmitError({ error, onReload }: { error: ApiError; onReload?: () => void }) {
   if (error.code === 'CONCURRENT_MODIFICATION' && onReload) {
     return (
-      <div role="alert" className="mt-6 rounded-xl border border-danger-line bg-danger-soft p-4 text-sm">
-        <p className="font-semibold">Sự kiện vừa được sửa ở nơi khác (tab khác hoặc người khác).</p>
-        <p className="mt-1 text-muted">
-          Để không ghi đè lên thay đổi đó, hãy tải bản mới nhất rồi sửa lại. Những gì bạn vừa nhập ở đây sẽ mất.
-        </p>
-        <Button variant="secondary" size="sm" className="mt-3" onClick={onReload}>
-          Tải bản mới nhất
-        </Button>
-      </div>
+      <Notice
+        tone="error"
+        className="mt-6"
+        title="Chưa lưu được: sự kiện vừa được sửa ở nơi khác (tab khác hoặc người khác)."
+        action={
+          <Button variant="secondary" size="sm" onClick={onReload}>
+            Tải bản mới nhất
+          </Button>
+        }
+      >
+        Để không ghi đè lên thay đổi đó, hãy tải bản mới nhất rồi sửa lại. Những gì bạn vừa nhập ở đây sẽ mất.
+      </Notice>
     )
   }
   if (error.code === 'VALIDATION_FAILED') {
     return (
-      <p role="alert" className="mt-6 rounded-xl bg-danger-soft px-4 py-3 text-sm text-danger">
-        Một số ô chưa hợp lệ, xem lỗi màu đỏ bên dưới.
-      </p>
+      <Notice tone="error" className="mt-6">
+        Chưa lưu được: một số ô chưa hợp lệ, xem lỗi màu đỏ bên dưới.
+      </Notice>
     )
   }
-  return (
-    <div className="mt-6">
-      <ErrorBox error={error} />
-    </div>
-  )
+  return <ErrorBox error={error} className="mt-6" />
 }
 
 function FormSkeleton() {

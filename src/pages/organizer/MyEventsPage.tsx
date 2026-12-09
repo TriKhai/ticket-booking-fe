@@ -1,26 +1,64 @@
 import { useState } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { Link, useLocation, useSearchParams } from 'react-router'
 import { organizerApi } from '../../api/organizer'
-import type { OrganizerEventSummary } from '../../api/types'
+import type { EventStatus, OrganizerEventSummary } from '../../api/types'
 import { ErrorBox } from '../../components/ErrorBox'
+import { FilterChips } from '../../components/FilterChips'
+import { Notice } from '../../components/Notice'
 import { Pagination } from '../../components/Pagination'
+import { SearchBox } from '../../components/SearchBox'
 import { StatusBadge } from '../../components/StatusBadge'
+import { Button } from '../../components/ui/Button'
 import { buttonClass } from '../../components/ui/buttonClass'
 import { Skeleton } from '../../components/ui/Skeleton'
 import { formatDateTime, formatNumber } from '../../lib/format'
+import { EVENT_STATUS_LABEL } from '../../lib/labels'
 import { useApi } from '../../lib/useApi'
+import type { EventNoticeState } from './EventFormPage'
 
 const PAGE_SIZE = 10
+const STATUSES: EventStatus[] = ['DRAFT', 'PUBLISHED', 'CANCELLED']
+const STATUS_OPTIONS = [
+  { value: '' as const, label: 'Tất cả' },
+  ...STATUSES.map((s) => ({ value: s, label: EVENT_STATUS_LABEL[s] })),
+]
 
 /**
- * /organizer/events (F3): sự kiện của ORGANIZER đang đăng nhập, mới nhất trước (BE sắp startsAt giảm dần).
- * Trang hiện tại nằm trên URL (?page=2, đếm từ 1) để F5 vẫn ở đúng trang.
+ * /organizer/events (F3, lọc thêm ở F11): sự kiện của ORGANIZER đang đăng nhập, mới nhất trước (BE sắp startsAt giảm dần).
+ * Bộ lọc + trang nằm trên URL (?q=nhạc&status=DRAFT&page=2, trang đếm từ 1) để F5 / gửi link vẫn đúng.
  */
 export function MyEventsPage() {
-  const [searchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = useSearchParams()
   const page = Math.max(0, (Number(searchParams.get('page')) || 1) - 1)
-  const events = useApi(`organizer-events?page=${page}`, (signal) => organizerApi.list(page, PAGE_SIZE, signal))
+  const q = searchParams.get('q') ?? ''
+  const rawStatus = searchParams.get('status')
+  const status = STATUSES.find((s) => s === rawStatus)
+  const filtered = q !== '' || status !== undefined
+
+  const events = useApi(`organizer-events?${searchParams.toString()}`, (signal) =>
+    organizerApi.list({ q: q || undefined, status, page, size: PAGE_SIZE }, signal),
+  )
   const [now] = useState(() => Date.now())
+  // Thông báo từ trang khác (vd "Đã xoá bản nháp ..."). Chốt lúc vào trang; đổi bộ lọc thì ẩn.
+  const location = useLocation()
+  const [notice, setNotice] = useState(() => (location.state as EventNoticeState | null)?.notice ?? null)
+
+  /** Đổi một tham số lọc → về trang 1. Giá trị rỗng = bỏ tham số khỏi URL. */
+  function setFilter(key: 'q' | 'status', value: string) {
+    const next = new URLSearchParams(searchParams)
+    if (value) next.set(key, value)
+    else next.delete(key)
+    next.delete('page')
+    setSearchParams(next)
+    setNotice(null)
+  }
+  const hrefFor = (p: number) => {
+    const sp = new URLSearchParams(searchParams)
+    if (p === 0) sp.delete('page')
+    else sp.set('page', String(p + 1))
+    const text = sp.toString()
+    return text ? `/organizer/events?${text}` : '/organizer/events'
+  }
 
   return (
     <div>
@@ -29,7 +67,9 @@ export function MyEventsPage() {
           <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Sự kiện của tôi</h1>
           <p className="mt-2 text-muted">
             {events.status === 'success' && events.data.totalElements > 0
-              ? `${formatNumber(events.data.totalElements)} sự kiện bạn đã tạo.`
+              ? filtered
+                ? `${formatNumber(events.data.totalElements)} sự kiện khớp bộ lọc.`
+                : `${formatNumber(events.data.totalElements)} sự kiện bạn đã tạo.`
               : 'Các sự kiện bạn tổ chức.'}
           </p>
         </div>
@@ -38,27 +78,50 @@ export function MyEventsPage() {
         </Link>
       </div>
 
-      <div className="mt-8">
+      {notice && (
+        <Notice tone="success" className="mt-6">
+          {notice}
+        </Notice>
+      )}
+
+      <div className="mt-8 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <SearchBox
+          label="Tìm sự kiện của tôi"
+          value={q}
+          placeholder="Tìm theo tên sự kiện"
+          onSearch={(value) => setFilter('q', value)}
+          className="lg:w-96"
+        />
+        <FilterChips label="Trạng thái" options={STATUS_OPTIONS} value={status ?? ''} onChange={(v) => setFilter('status', v)} />
+      </div>
+
+      <div className="mt-6">
         {events.status === 'loading' && <TableSkeleton />}
         {events.status === 'error' && <ErrorBox error={events.error} onRetry={events.reload} />}
         {events.status === 'success' &&
           (events.data.totalElements === 0 ? (
-            <div className="rounded-2xl border-2 border-dashed border-line px-6 py-14 text-center">
-              <p className="font-semibold">Bạn chưa có sự kiện nào.</p>
-              <p className="mt-1 text-sm text-muted">Tạo sự kiện đầu tiên, thêm hạng vé rồi công bố để mọi người thấy.</p>
-              <Link to="/organizer/events/new" className={`${buttonClass({ size: 'sm' })} mt-5`}>
-                Tạo sự kiện
-              </Link>
-            </div>
+            filtered ? (
+              <div className="rounded-2xl border-2 border-dashed border-line px-6 py-14 text-center">
+                <p className="font-semibold">Không có sự kiện nào khớp bộ lọc.</p>
+                <p className="mt-1 text-sm text-muted">Thử từ khoá khác, hoặc xem tất cả trạng thái.</p>
+                <Button variant="secondary" size="sm" className="mt-5" onClick={() => setSearchParams({})}>
+                  Xoá bộ lọc
+                </Button>
+              </div>
+            ) : (
+              <div className="rounded-2xl border-2 border-dashed border-line px-6 py-14 text-center">
+                <p className="font-semibold">Bạn chưa có sự kiện nào.</p>
+                <p className="mt-1 text-sm text-muted">Tạo sự kiện đầu tiên, thêm hạng vé rồi công bố để mọi người thấy.</p>
+                <Link to="/organizer/events/new" className={`${buttonClass({ size: 'sm' })} mt-5`}>
+                  Tạo sự kiện
+                </Link>
+              </div>
+            )
           ) : (
             <>
               <EventTable events={events.data.content} now={now} />
               <div className="mt-8">
-                <Pagination
-                  page={events.data.page}
-                  totalPages={events.data.totalPages}
-                  hrefFor={(p) => (p === 0 ? '/organizer/events' : `/organizer/events?page=${p + 1}`)}
-                />
+                <Pagination page={events.data.page} totalPages={events.data.totalPages} hrefFor={hrefFor} />
               </div>
             </>
           ))}

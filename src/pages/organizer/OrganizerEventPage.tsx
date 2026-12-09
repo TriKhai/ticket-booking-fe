@@ -1,5 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
-import { Link, useLocation, useParams } from 'react-router'
+import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { catalogApi } from '../../api/catalog'
 import { toApiError, type ApiError } from '../../api/client'
 import { organizerApi } from '../../api/organizer'
@@ -8,16 +8,19 @@ import type { FieldErrors } from '../../auth/validation'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { ErrorBox } from '../../components/ErrorBox'
 import { FormField } from '../../components/FormField'
+import { Notice } from '../../components/Notice'
 import { CategoryIcon, IconExternal, IconPencil, IconPlus } from '../../components/icons'
 import { StatusBadge } from '../../components/StatusBadge'
 import { Button } from '../../components/ui/Button'
 import { buttonClass } from '../../components/ui/buttonClass'
 import { Skeleton } from '../../components/ui/Skeleton'
 import { validateTicket, MAX_TICKET_TYPES, type TicketDraft } from '../../lib/eventValidation'
+import { userMessage } from '../../lib/errors'
 import { formatDateTime, formatNumber, formatPrice } from '../../lib/format'
 import { useApi } from '../../lib/useApi'
 import { TicketFields, type EventNoticeState } from './EventFormPage'
-import { canCancel, canChangeQuantity, isEditable, publishBlocker } from './eventRules'
+import { canCancel, canChangeQuantity, canDeleteDraft, isEditable, publishBlocker, ticketDeleteBlocker } from './eventRules'
+import { StaffSection } from './StaffSection'
 
 type Notice = { tone: 'success'; text: string } | { tone: 'error'; error: ApiError }
 
@@ -73,7 +76,8 @@ type ManagerProps = {
 function EventManager({ event, notice, onDone, onFailed }: ManagerProps) {
   // "Bây giờ" chốt lúc trang hiện (render phải thuần). Đủ chính xác cho việc ẩn/hiện nút; BE vẫn kiểm lại.
   const [now] = useState(() => Date.now())
-  const [dialog, setDialog] = useState<'publish' | 'cancel' | null>(null)
+  const navigate = useNavigate()
+  const [dialog, setDialog] = useState<'publish' | 'cancel' | 'delete' | null>(null)
   const [busy, setBusy] = useState(false)
   const categories = useApi('categories', (signal) => catalogApi.listCategories(signal))
   const categoryName = (code: string) =>
@@ -82,9 +86,15 @@ function EventManager({ event, notice, onDone, onFailed }: ManagerProps) {
   const editable = isEditable(event, now)
   const blocker = publishBlocker(event, now)
 
-  async function runAction(action: 'publish' | 'cancel') {
+  async function runAction(action: 'publish' | 'cancel' | 'delete') {
     setBusy(true)
     try {
+      if (action === 'delete') {
+        await organizerApi.deleteDraft(event.id)
+        const state: EventNoticeState = { notice: `Đã xoá bản nháp "${event.title}".` }
+        navigate('/organizer/events', { replace: true, state })
+        return
+      }
       if (action === 'publish') await organizerApi.publish(event.id)
       else await organizerApi.cancel(event.id)
       onDone(action === 'publish' ? 'Đã công bố. Sự kiện đã hiện trên trang công khai.' : 'Đã huỷ sự kiện.')
@@ -126,7 +136,12 @@ function EventManager({ event, notice, onDone, onFailed }: ManagerProps) {
               Sửa
             </Link>
           )}
-          {canCancel(event) && (
+          {canDeleteDraft(event) && (
+            <Button variant="secondary" size="sm" onClick={() => setDialog('delete')}>
+              Xoá nháp
+            </Button>
+          )}
+          {canCancel(event) && !canDeleteDraft(event) && (
             <Button variant="secondary" size="sm" onClick={() => setDialog('cancel')}>
               Huỷ sự kiện
             </Button>
@@ -142,15 +157,11 @@ function EventManager({ event, notice, onDone, onFailed }: ManagerProps) {
 
       <div aria-live="polite">
         {notice?.tone === 'success' && (
-          <p role="status" className="mt-6 rounded-xl bg-accent-soft px-4 py-3 text-sm font-medium">
+          <Notice tone="success" className="mt-6">
             {notice.text}
-          </p>
+          </Notice>
         )}
-        {notice?.tone === 'error' && (
-          <div className="mt-6">
-            <ErrorBox error={notice.error} />
-          </div>
-        )}
+        {notice?.tone === 'error' && <ErrorBox error={notice.error} className="mt-6" />}
       </div>
 
       <div className="mt-8 grid gap-6 lg:grid-cols-[22rem_1fr]">
@@ -195,7 +206,10 @@ function EventManager({ event, notice, onDone, onFailed }: ManagerProps) {
           </p>
         </section>
 
-        <TicketTypesSection event={event} editable={editable} onDone={onDone} />
+        <div className="space-y-6">
+          <TicketTypesSection event={event} editable={editable} now={now} onDone={onDone} onFailed={onFailed} />
+          <StaffSection event={event} />
+        </div>
       </div>
 
       <ConfirmDialog
@@ -220,6 +234,17 @@ function EventManager({ event, notice, onDone, onFailed }: ManagerProps) {
       >
         Sự kiện sẽ bị gỡ khỏi trang công khai và <strong className="text-ink">không khôi phục lại được</strong>.
       </ConfirmDialog>
+      <ConfirmDialog
+        open={dialog === 'delete'}
+        title="Xoá bản nháp này?"
+        confirmLabel="Xoá nháp"
+        tone="danger"
+        busy={busy}
+        onConfirm={() => void runAction('delete')}
+        onClose={() => setDialog(null)}
+      >
+        Sự kiện <strong className="text-ink">{event.title}</strong> cùng các hạng vé sẽ bị xoá hẳn. Bản nháp chưa ai thấy nên xoá an toàn.
+      </ConfirmDialog>
     </div>
   )
 }
@@ -233,7 +258,15 @@ function Info({ label, children }: { label: string; children: ReactNode }) {
   )
 }
 
-function TicketTypesSection({ event, editable, onDone }: { event: EventResponse; editable: boolean; onDone: (text: string) => void }) {
+type TicketSectionProps = {
+  event: EventResponse
+  editable: boolean
+  now: number
+  onDone: (text: string) => void
+  onFailed: (error: ApiError) => void
+}
+
+function TicketTypesSection({ event, editable, now, onDone, onFailed }: TicketSectionProps) {
   const [adding, setAdding] = useState(false)
   const canAdd = editable && event.ticketTypes.length < MAX_TICKET_TYPES
   const sold = event.ticketTypes.reduce((sum, t) => sum + (t.totalQuantity - t.availableQuantity), 0)
@@ -274,7 +307,16 @@ function TicketTypesSection({ event, editable, onDone }: { event: EventResponse;
       {event.ticketTypes.length > 0 && (
         <ul className="divide-y divide-line border-t border-line">
           {event.ticketTypes.map((t) => (
-            <TicketRow key={t.id} eventId={event.id} ticket={t} canChange={canChangeQuantity(event)} onDone={onDone} />
+            <TicketRow
+              key={t.id}
+              eventId={event.id}
+              ticket={t}
+              canChange={canChangeQuantity(event)}
+              canEdit={editable}
+              deleteBlocker={editable ? ticketDeleteBlocker(event, t, now) : null}
+              onDone={onDone}
+              onFailed={onFailed}
+            />
           ))}
         </ul>
       )}
@@ -282,52 +324,42 @@ function TicketTypesSection({ event, editable, onDone }: { event: EventResponse;
   )
 }
 
-function TicketRow({
-  eventId,
-  ticket,
-  canChange,
-  onDone,
-}: {
+type TicketRowProps = {
   eventId: string
   ticket: TicketTypeResponse
+  /** Đổi số lượng: mọi lúc trừ khi đã huỷ. */
   canChange: boolean
+  /** Sửa tên / giá / tối đa mỗi đơn và xoá: chỉ khi sự kiện còn sửa được. */
+  canEdit: boolean
+  /** Lý do chưa xoá được (nút Xoá bị khoá, lý do hiện khi rê chuột). null = xoá được. */
+  deleteBlocker: string | null
   onDone: (text: string) => void
-}) {
-  const [editing, setEditing] = useState(false)
-  const [delta, setDelta] = useState('')
-  const [error, setError] = useState<string | null>(null)
-  const [saving, setSaving] = useState(false)
-  const sold = ticket.totalQuantity - ticket.availableQuantity
-  const parsed = Number(delta)
+  onFailed: (error: ApiError) => void
+}
 
-  async function save(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault()
-    if (!/^-?\d+$/.test(delta.trim()) || parsed === 0) return setError('Nhập số nguyên khác 0, vd 50 hoặc -20')
-    if (ticket.totalQuantity + parsed < sold) return setError(`Đã bán ${sold} vé, tổng không được thấp hơn số đó`)
-    setSaving(true)
-    setError(null)
+function TicketRow({ eventId, ticket, canChange, canEdit, deleteBlocker, onDone, onFailed }: TicketRowProps) {
+  const [mode, setMode] = useState<'view' | 'quantity' | 'edit'>('view')
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const sold = ticket.totalQuantity - ticket.availableQuantity
+
+  async function remove() {
+    setDeleting(true)
     try {
-      await organizerApi.changeQuantity(eventId, ticket.id, { delta: parsed })
-      setEditing(false)
-      setDelta('')
-      onDone(`Đã ${parsed > 0 ? 'thêm' : 'bớt'} ${formatNumber(Math.abs(parsed))} vé "${ticket.name}".`)
+      await organizerApi.deleteTicketType(eventId, ticket.id)
+      onDone(`Đã xoá hạng vé "${ticket.name}".`)
     } catch (err) {
-      const apiError = toApiError(err)
-      // QUANTITY_BELOW_SOLD: có người vừa mua trong lúc mình nhập → số đã bán trên màn hình đã cũ.
-      setError(
-        apiError.code === 'QUANTITY_BELOW_SOLD'
-          ? 'Không thể giảm xuống dưới số vé đã bán (có thể vừa có người mua). Tải lại trang để xem số mới.'
-          : apiError.message,
-      )
+      onFailed(toApiError(err)) // vd TICKET_TYPE_IN_USE: vừa có người đặt trong lúc mình xem trang
     } finally {
-      setSaving(false)
+      setDeleting(false)
+      setConfirmDelete(false)
     }
   }
 
   return (
     <li className="px-5 py-4 sm:px-6">
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-        <div className="min-w-0 flex-1">
+        <div className="min-w-44 flex-1">
           <p className="font-semibold">{ticket.name}</p>
           <p className="text-sm text-muted">Tối đa {ticket.maxPerOrder} vé mỗi đơn</p>
         </div>
@@ -343,52 +375,207 @@ function TicketRow({
             />
           </div>
         </div>
-        {canChange && !editing && (
-          <Button variant="ghost" size="sm" onClick={() => setEditing(true)}>
-            Đổi số lượng
-          </Button>
+        {mode === 'view' && (canEdit || canChange) && (
+          <div className="flex flex-wrap gap-1">
+            {canEdit && (
+              <Button variant="ghost" size="sm" onClick={() => setMode('edit')} aria-label={`Sửa hạng vé ${ticket.name}`}>
+                Sửa
+              </Button>
+            )}
+            {canChange && (
+              <Button variant="ghost" size="sm" onClick={() => setMode('quantity')}>
+                Đổi số lượng
+              </Button>
+            )}
+            {canEdit && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setConfirmDelete(true)}
+                disabled={deleteBlocker !== null}
+                title={deleteBlocker ?? undefined}
+                aria-label={`Xoá hạng vé ${ticket.name}`}
+                className="text-danger"
+              >
+                Xoá
+              </Button>
+            )}
+          </div>
         )}
       </div>
 
-      {editing && (
-        <form onSubmit={save} noValidate className="mt-4 flex flex-wrap items-start gap-3 rounded-xl bg-sunken/50 p-4">
-          <FormField
-            label="Thêm (+) hoặc bớt (−) bao nhiêu vé"
-            type="number"
-            inputMode="numeric"
-            value={delta}
-            onChange={(v) => {
-              setDelta(v)
-              setError(null) // gõ lại thì bỏ lỗi cũ, hiện gợi ý "Tổng mới"
-            }}
-            error={error ?? undefined}
-            hint={
-              /^-?\d+$/.test(delta.trim()) && parsed !== 0
-                ? `Tổng mới: ${formatNumber(ticket.totalQuantity + parsed)} vé`
-                : `Hiện có ${formatNumber(ticket.totalQuantity)} vé, đã bán ${formatNumber(sold)}.`
-            }
-            className="min-w-56 flex-1"
-            autoFocus
-          />
-          <div className="flex gap-2 sm:pt-7">
-            <Button type="submit" size="sm" loading={saving}>
-              Lưu
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                setEditing(false)
-                setDelta('')
-                setError(null)
-              }}
-            >
-              Thôi
-            </Button>
-          </div>
-        </form>
+      {mode === 'quantity' && (
+        <QuantityForm
+          eventId={eventId}
+          ticket={ticket}
+          onClose={() => setMode('view')}
+          onDone={(text) => {
+            setMode('view')
+            onDone(text)
+          }}
+        />
       )}
+      {mode === 'edit' && (
+        <EditTicketForm
+          eventId={eventId}
+          ticket={ticket}
+          onClose={() => setMode('view')}
+          onDone={(text) => {
+            setMode('view')
+            onDone(text)
+          }}
+        />
+      )}
+
+      <ConfirmDialog
+        open={confirmDelete}
+        title={`Xoá hạng vé "${ticket.name}"?`}
+        confirmLabel="Xoá hạng vé"
+        tone="danger"
+        busy={deleting}
+        onConfirm={() => void remove()}
+        onClose={() => setConfirmDelete(false)}
+      >
+        Hạng vé chưa có ai đặt nên xoá được. Xoá rồi thì không khôi phục lại được.
+      </ConfirmDialog>
     </li>
+  )
+}
+
+function QuantityForm({
+  eventId,
+  ticket,
+  onClose,
+  onDone,
+}: {
+  eventId: string
+  ticket: TicketTypeResponse
+  onClose: () => void
+  onDone: (text: string) => void
+}) {
+  const [delta, setDelta] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
+  const sold = ticket.totalQuantity - ticket.availableQuantity
+  const parsed = Number(delta)
+
+  async function save(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    if (!/^-?\d+$/.test(delta.trim()) || parsed === 0) return setError('Nhập số nguyên khác 0, vd 50 hoặc -20')
+    if (ticket.totalQuantity + parsed < sold) return setError(`Đã bán ${sold} vé, tổng không được thấp hơn số đó`)
+    setSaving(true)
+    setError(null)
+    try {
+      await organizerApi.changeQuantity(eventId, ticket.id, { delta: parsed })
+      onDone(`Đã ${parsed > 0 ? 'thêm' : 'bớt'} ${formatNumber(Math.abs(parsed))} vé "${ticket.name}".`)
+    } catch (err) {
+      const apiError = toApiError(err)
+      // QUANTITY_BELOW_SOLD: có người vừa mua trong lúc mình nhập → số đã bán trên màn hình đã cũ.
+      setError(
+        apiError.code === 'QUANTITY_BELOW_SOLD'
+          ? 'Không thể giảm xuống dưới số vé đã bán (có thể vừa có người mua). Tải lại trang để xem số mới.'
+          : userMessage(apiError),
+      )
+      setSaving(false)
+    }
+  }
+
+  return (
+    <form onSubmit={save} noValidate className="mt-4 flex flex-wrap items-start gap-3 rounded-xl bg-sunken/50 p-4">
+      <FormField
+        label="Thêm (+) hoặc bớt (−) bao nhiêu vé"
+        type="number"
+        inputMode="numeric"
+        value={delta}
+        onChange={(v) => {
+          setDelta(v)
+          setError(null) // gõ lại thì bỏ lỗi cũ, hiện gợi ý "Tổng mới"
+        }}
+        error={error ?? undefined}
+        hint={
+          /^-?\d+$/.test(delta.trim()) && parsed !== 0
+            ? `Tổng mới: ${formatNumber(ticket.totalQuantity + parsed)} vé`
+            : `Hiện có ${formatNumber(ticket.totalQuantity)} vé, đã bán ${formatNumber(sold)}.`
+        }
+        className="min-w-56 flex-1"
+        autoFocus
+      />
+      <div className="flex gap-2 sm:pt-7">
+        <Button type="submit" size="sm" loading={saving}>
+          Lưu
+        </Button>
+        <Button variant="ghost" size="sm" onClick={onClose}>
+          Thôi
+        </Button>
+      </div>
+    </form>
+  )
+}
+
+/** Sửa tên / giá / tối đa mỗi đơn (PUT .../ticket-types/{id}). Số lượng đổi ở QuantityForm. */
+function EditTicketForm({
+  eventId,
+  ticket,
+  onClose,
+  onDone,
+}: {
+  eventId: string
+  ticket: TicketTypeResponse
+  onClose: () => void
+  onDone: (text: string) => void
+}) {
+  const [draft, setDraft] = useState({
+    name: ticket.name,
+    price: String(ticket.price),
+    totalQuantity: String(ticket.totalQuantity),
+    maxPerOrder: String(ticket.maxPerOrder),
+  })
+  const [errors, setErrors] = useState<FieldErrors>({})
+  const [error, setError] = useState<ApiError | null>(null)
+  const [saving, setSaving] = useState(false)
+
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    const found: FieldErrors = {}
+    validateTicket({ key: '', ...draft }, 'e', found, { withQuantity: false })
+    setErrors(found)
+    setError(null)
+    if (Object.keys(found).length > 0) return
+
+    setSaving(true)
+    try {
+      const body = { name: draft.name.trim(), price: Number(draft.price), maxPerOrder: Number(draft.maxPerOrder) }
+      await organizerApi.updateTicketType(eventId, ticket.id, body)
+      onDone(`Đã lưu hạng vé "${body.name}".`)
+    } catch (err) {
+      const apiError = toApiError(err)
+      if (apiError.code === 'TICKET_TYPE_NAME_DUPLICATED') setErrors({ 'e.name': 'Sự kiện đã có hạng vé tên này' })
+      else if (apiError.code === 'VALIDATION_FAILED')
+        setErrors(Object.fromEntries(Object.entries(apiError.fieldErrors).map(([k, v]) => [`e.${k}`, v])))
+      else setError(apiError)
+      setSaving(false)
+    }
+  }
+
+  return (
+    <form onSubmit={submit} noValidate className="mt-4 rounded-xl bg-sunken/50 p-4">
+      {error && <ErrorBox error={error} className="mb-4" />}
+      <TicketFields
+        ticket={draft}
+        errors={errors}
+        prefix="e"
+        withQuantity={false}
+        onChange={(patch) => setDraft((d) => ({ ...d, ...patch }))}
+      />
+      <div className="mt-4 flex gap-2">
+        <Button type="submit" size="sm" loading={saving}>
+          Lưu hạng vé
+        </Button>
+        <Button variant="ghost" size="sm" onClick={onClose}>
+          Thôi
+        </Button>
+      </div>
+    </form>
   )
 }
 

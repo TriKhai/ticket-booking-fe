@@ -1,14 +1,11 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import { authApi } from '../api/auth'
-import type { LoginRequest, RegisterRequest, TokenResponse, UserResponse } from '../api/types'
+import type { ChangePasswordRequest, LoginRequest, RegisterRequest, TokenResponse, UserResponse } from '../api/types'
 import { loginPath } from './access'
 import { AuthContext, type AuthContextValue, type AuthStatus } from './authContext'
 import { refreshSession } from './session'
-import { tokenStore } from './tokenStore'
-
-/** Trạng thái truyền qua navigate('/login', { state }) để trang login hiện lý do. */
-export type LoginRedirectState = { reason: 'expired' }
+import { tokenStore, type SessionEndReason } from './tokenStore'
 
 /**
  * Giữ "ai đang đăng nhập" cho cả app. Đặt ở route gốc (router.tsx) để dùng được useNavigate.
@@ -17,6 +14,7 @@ export type LoginRedirectState = { reason: 'expired' }
 export function AuthProvider({ children }: { children: ReactNode }) {
   const navigate = useNavigate()
   const [user, setUser] = useState<UserResponse | null>(null)
+  const [endReason, setEndReason] = useState<SessionEndReason | null>(null)
   const [status, setStatus] = useState<AuthStatus>(() =>
     tokenStore.getRefreshToken() ? 'loading' : 'anonymous',
   )
@@ -46,12 +44,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // và nhớ trang đang đứng (?next=) để đăng nhập lại xong quay về đúng chỗ.
   useEffect(
     () =>
-      tokenStore.onExpired(() => {
+      tokenStore.onExpired((reason) => {
+        setEndReason(reason)
         setUser(null)
         setStatus('anonymous')
-        navigate(loginPath(window.location.pathname + window.location.search), {
-          state: { reason: 'expired' } satisfies LoginRedirectState,
-        })
+        navigate(loginPath(window.location.pathname + window.location.search))
       }),
     [navigate],
   )
@@ -61,6 +58,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       setUser(await authApi.me())
       setStatus('authenticated')
+      setEndReason(null)
     } catch (error) {
       tokenStore.clear() // có token mà không lấy được user thì không coi là đăng nhập
       throw error
@@ -82,14 +80,41 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     tokenStore.clear()
     setUser(null)
     setStatus('anonymous')
+    setEndReason(null)
     navigate('/')
     // Báo BE thu hồi refresh token. Lỗi cũng bỏ qua: phía máy này đã xoá token rồi.
     if (refreshToken) await authApi.logout(refreshToken).catch(() => undefined)
   }, [navigate])
 
+  const reloadUser = useCallback(async () => {
+    try {
+      setUser(await authApi.me())
+    } catch {
+      // Phiên hết hạn thì onExpired ở trên đã xử lý; lỗi mạng thì giữ user cũ.
+    }
+  }, [])
+
+  // Vừa được đổi role (BE: SESSION_REVOKED rồi refresh thành công) → hỏi lại /users/me để menu, quyền vào trang
+  // đổi theo ngay, không cần đăng xuất. Lỗi thì bỏ qua: request sau sẽ tự xử lý 401 như thường.
+  useEffect(
+    () =>
+      tokenStore.onRenewed(() => {
+        void reloadUser()
+      }),
+    [reloadUser],
+  )
+
+  const updateProfile = useCallback(async (fullName: string) => {
+    setUser(await authApi.updateProfile({ fullName }))
+  }, [])
+
+  const changePassword = useCallback(async (body: ChangePasswordRequest) => {
+    tokenStore.save(await authApi.changePassword(body))
+  }, [])
+
   const value = useMemo<AuthContextValue>(
-    () => ({ status, user, login, register, logout }),
-    [status, user, login, register, logout],
+    () => ({ status, user, endReason, login, register, logout, reloadUser, updateProfile, changePassword }),
+    [status, user, endReason, login, register, logout, reloadUser, updateProfile, changePassword],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

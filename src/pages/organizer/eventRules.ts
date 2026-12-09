@@ -1,4 +1,4 @@
-import type { EventResponse } from '../../api/types'
+import type { EventResponse, TicketTypeResponse } from '../../api/types'
 
 /**
  * Luật nghiệp vụ chép từ BE (event/Event.java, OrganizerEventService.java) để FE ẩn/hiện nút cho đúng.
@@ -23,3 +23,20 @@ export const canCancel = (e: EventResponse) => e.status !== 'CANCELLED'
 
 /** OrganizerEventService.changeQuantity: mọi trạng thái trừ đã huỷ. */
 export const canChangeQuantity = (e: EventResponse) => e.status !== 'CANCELLED'
+
+/** OrganizerEventService.deleteDraft: chỉ xoá hẳn được nháp. Đã công bố thì dùng huỷ. */
+export const canDeleteDraft = (e: EventResponse) => e.status === 'DRAFT'
+
+/** StaffAssignmentService.replace: phân công được mọi lúc trừ khi sự kiện đã huỷ. */
+export const canAssignStaff = (e: EventResponse) => e.status !== 'CANCELLED'
+
+/**
+ * OrganizerEventService.deleteTicketType: sự kiện còn sửa được, hạng vé chưa ai đặt (TicketType.isUntouched),
+ * sự kiện đã công bố phải còn ≥ 1 hạng. Trả lý do không xoá được (null = được).
+ */
+export function ticketDeleteBlocker(e: EventResponse, t: TicketTypeResponse, now: number): string | null {
+  if (!isEditable(e, now)) return 'Sự kiện không còn sửa được.'
+  if (t.availableQuantity !== t.totalQuantity) return 'Đã có người đặt vé hạng này, không xoá được.'
+  if (e.status === 'PUBLISHED' && e.ticketTypes.length <= 1) return 'Sự kiện đã công bố phải còn ít nhất 1 hạng vé.'
+  return null
+}

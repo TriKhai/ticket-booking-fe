@@ -1,18 +1,17 @@
-import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { catalogApi } from '../api/catalog'
 import { eventsApi } from '../api/events'
-import type { PublicEventDetail, TicketTypeResponse } from '../api/types'
+import type { PublicEventDetail } from '../api/types'
 import { Barcode } from '../components/Barcode'
 import { ErrorBox } from '../components/ErrorBox'
-import { CategoryIcon, IconMapPin, IconTicket } from '../components/icons'
-import { Button } from '../components/ui/Button'
+import { CategoryIcon, IconMapPin } from '../components/icons'
 import { buttonClass } from '../components/ui/buttonClass'
 import { Skeleton } from '../components/ui/Skeleton'
-import { dateParts, formatDateTime, formatNumber, formatPrice } from '../lib/format'
+import { dateParts } from '../lib/format'
 import { useApi } from '../lib/useApi'
+import { TicketPanel } from './bookings/TicketPanel'
 
-/** /events/:id — chi tiết công khai. Đặt vé (F7) chờ BE Mốc 3–4. */
+/** /events/:id — chi tiết công khai + chọn vé, giữ chỗ (F7a). Thanh toán chờ BE Mốc 4. */
 export function EventDetailPage() {
   const { id = '' } = useParams()
   const event = useApi(`event:${id}`, (signal) => eventsApi.detail(id, signal))
@@ -23,10 +22,10 @@ export function EventDetailPage() {
     if (event.error.code === 'RESOURCE_NOT_FOUND' || event.error.status === 400) return <EventNotFound />
     return <ErrorBox error={event.error} onRetry={event.reload} />
   }
-  return <EventDetail event={event.data} />
+  return <EventDetail event={event.data} onStale={event.reload} />
 }
 
-function EventDetail({ event }: { event: PublicEventDetail }) {
+function EventDetail({ event, onStale }: { event: PublicEventDetail; onStale: () => void }) {
   const categories = useApi('categories', (signal) => catalogApi.listCategories(signal))
   const categoryName = (code: string) =>
     (categories.status === 'success' && categories.data.find((c) => c.code === code)?.name) || code
@@ -104,96 +103,10 @@ function EventDetail({ event }: { event: PublicEventDetail }) {
         </div>
 
         <aside aria-labelledby="tickets-title" className="lg:sticky lg:top-24 lg:self-start">
-          <TicketPanel event={event} />
+          <TicketPanel event={event} onStale={onStale} />
         </aside>
       </div>
     </article>
-  )
-}
-
-/** Trạng thái mở bán tính từ 3 mốc thời gian (onSale do BE tính; còn lại để báo rõ "sắp mở" hay "đã đóng"). */
-function SaleStatus({ event }: { event: PublicEventDetail }) {
-  const [now] = useState(() => Date.now())
-  if (event.onSale) {
-    return (
-      <p className="text-sm">
-        <span className="font-semibold text-accent">Đang mở bán</span>
-        <span className="text-muted"> đến {formatDateTime(event.saleEndsAt)}</span>
-      </p>
-    )
-  }
-  if (now < new Date(event.saleStartsAt).getTime()) {
-    return (
-      <p className="text-sm text-muted">
-        Mở bán lúc <span className="font-semibold text-ink">{formatDateTime(event.saleStartsAt)}</span>
-      </p>
-    )
-  }
-  return <p className="text-sm text-muted">Đã ngừng bán vé.</p>
-}
-
-function TicketPanel({ event }: { event: PublicEventDetail }) {
-  return (
-    <div className="overflow-hidden rounded-2xl bg-surface shadow-card ring-1 ring-line">
-      <div className="border-b-2 border-dashed border-line p-5">
-        <h2 id="tickets-title" className="flex items-center gap-2 text-lg font-extrabold tracking-tight">
-          <IconTicket className="size-5 text-accent" />
-          Hạng vé
-        </h2>
-        <div className="mt-1.5">
-          <SaleStatus event={event} />
-        </div>
-      </div>
-
-      {event.ticketTypes.length === 0 ? (
-        <p className="p-5 text-sm text-muted">Chưa có hạng vé.</p>
-      ) : (
-        <ul className="divide-y divide-line">
-          {event.ticketTypes.map((t) => (
-            <TicketTypeRow key={t.id} ticket={t} />
-          ))}
-        </ul>
-      )}
-
-      <div className="border-t border-line bg-sunken/50 p-5">
-        <Button block disabled>
-          Đặt vé
-        </Button>
-        <p className="mt-2.5 text-center text-xs text-muted">Đặt vé trực tuyến sẽ mở khi hệ thống thanh toán hoàn tất.</p>
-      </div>
-    </div>
-  )
-}
-
-function TicketTypeRow({ ticket }: { ticket: TicketTypeResponse }) {
-  const soldOut = ticket.availableQuantity === 0
-  const ratio = ticket.totalQuantity > 0 ? ticket.availableQuantity / ticket.totalQuantity : 0
-
-  return (
-    <li className="p-5">
-      <div className="flex items-baseline justify-between gap-3">
-        <p className="font-semibold">{ticket.name}</p>
-        <p className={`font-extrabold tabular-nums ${soldOut ? 'text-muted line-through' : ''}`}>
-          {formatPrice(ticket.price)}
-        </p>
-      </div>
-      <div aria-hidden="true" className="mt-3 h-1.5 overflow-hidden rounded-full bg-sunken">
-        <div className="h-full rounded-full bg-stub" style={{ width: `${Math.round(ratio * 100)}%` }} />
-      </div>
-      <div className="mt-2 flex justify-between text-xs text-muted">
-        <span>
-          {soldOut ? (
-            <span className="font-semibold text-danger">Hết vé</span>
-          ) : (
-            <>
-              Còn <span className="font-semibold text-ink tabular-nums">{formatNumber(ticket.availableQuantity)}</span>/
-              {formatNumber(ticket.totalQuantity)} vé
-            </>
-          )}
-        </span>
-        <span>Tối đa {ticket.maxPerOrder} vé mỗi đơn</span>
-      </div>
-    </li>
   )
 }
 

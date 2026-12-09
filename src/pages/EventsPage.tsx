@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router'
 import { catalogApi } from '../api/catalog'
-import { eventsApi, toQuery } from '../api/events'
+import { eventsApi } from '../api/events'
+import { toQuery } from '../api/query'
 import type { EventSearchParams } from '../api/types'
 import { ErrorBox } from '../components/ErrorBox'
 import { EventCard, EventCardSkeleton } from '../components/EventCard'
@@ -59,7 +60,7 @@ export function EventsPage() {
   }
   const events = useApi(`events${toQuery(params)}`, (signal) => eventsApi.search(params, signal))
   const categories = useApi('categories', (signal) => catalogApi.listCategories(signal))
-  const venues = useApi('venues', (signal) => catalogApi.listVenues(signal))
+  const venues = useApi('venues', (signal) => catalogApi.listAllVenues(signal))
   const cities = venues.status === 'success' ? [...new Set(venues.data.map((v) => v.city))].sort() : []
 
   /** Đổi bộ lọc = đổi URL. Mọi thay đổi (trừ chuyển trang) đưa về trang 1. */

@@ -101,3 +101,72 @@ Nhãn form ghi rõ "Giờ Việt Nam (GMT+7)".
 (stale-while-revalidate). Đổi `key` (sang trang khác, đổi bộ lọc) thì vẫn `loading` như cũ để không hiện nhầm dữ liệu của key khác.
 **Đánh đổi:** Có vài trăm ms hiện số cũ sau thao tác; chấp nhận vì luôn có thông báo thành công ngay.
 
+## D14. Màu thông báo theo kết quả; lỗi kỹ thuật không lộ ra giao diện (2026-12-09, U2)
+
+**Bối cảnh:** Thông báo thành công đang dùng màu hồng (accent), mỗi trang tự tô một kiểu. Khi BE chưa có endpoint, Spring trả
+404 không có `code`, FE in nguyên văn "No static resource api/v1/events." kèm "Mã lỗi: HTTP_404": người dùng không hiểu, và lộ chi tiết hệ thống.
+**Chọn:** Một component `Notice` với 3 tông cố định: thành công = xanh lá (token mới `success`), thất bại = đỏ (`danger`), cảnh báo = vàng (`warn`).
+`lib/errors.ts` chia lỗi làm 2 loại: **nghiệp vụ** (BE có `code` riêng, câu `detail` viết cho người dùng) → đỏ, giữ câu BE;
+**kỹ thuật** (`HTTP_<status>` do FE tự đặt khi BE không gắn code, 5xx, `INTERNAL_ERROR`, mất mạng, lỗi lạ) → cảnh báo vàng với câu chung dễ hiểu.
+Mã lỗi không hiện nữa (thay quyết định cũ trong `ErrorBox` là hiện mã để dễ đối chiếu); `code` vẫn dùng trong code để rẽ nhánh.
+**Đánh đổi:** Lập trình viên không thấy mã lỗi trên màn hình nữa: xem ở tab Network của DevTools (body ProblemDetail vẫn đầy đủ).
+
+## D15. `/venues` phân trang: trang cần đủ danh sách thì lấy hết các trang (2026-12-09, F9)
+
+**Bối cảnh:** BE đổi `GET /venues` từ mảng sang `PageResponse` (tối đa 50 mỗi trang). Ba chỗ cần **đủ** danh sách: lọc thành phố
+ở `/events`, ô chọn địa điểm khi tạo sự kiện, số liệu trang chủ. Chỉ lấy trang đầu thì thiếu khi có trên 50 địa điểm.
+**Chọn:** `catalogApi.listAllVenues()` gọi lần lượt `page=0,1,...` với `size=50` tới `totalPages`, chặn trên 20 trang (1000 địa điểm).
+Trang quản trị dùng API phân trang thật (F13), không lấy hết.
+**Đánh đổi:** Nhiều địa điểm thì nhiều request. Khi tới mức đó nên làm ô chọn có tìm kiếm (`?q=`) thay vì dropdown, và BE nên có API danh sách thành phố.
+
+## D16. Xử lý 401 theo `code` của BE (2026-12-09, F9)
+
+**Bối cảnh:** Task 2.6 (một phiên mỗi user) và khoá tài khoản làm phiên có thể kết thúc vì lý do khác "hết hạn". BE giờ gắn `code`
+vào 401: `TOKEN_EXPIRED`, `SESSION_REVOKED`, `ACCOUNT_DISABLED`.
+**Chọn:** Trong `api/client.ts`:
+- `ACCOUNT_DISABLED`: không refresh (BE đã thu hồi hết), xoá phiên, báo lý do `disabled`.
+- `SESSION_REVOKED`: vẫn refresh, vì **nâng** quyền không thu hồi refresh token. Refresh được → `tokenStore.notifyRenewed()` → AuthProvider tải lại `/users/me`
+  (menu và quyền vào trang đổi ngay). Refresh hỏng (đăng nhập máy khác, đổi mật khẩu, hạ quyền) → lý do `revoked`.
+- Còn lại: như cũ, lý do `expired`.
+Lý do giữ trong `AuthContext.endReason`, **không** trong `location.state`: lúc phiên kết thúc, `RequireRole` cũng tự `<Navigate replace>` về `/login`
+và đè mất state (test đã bắt được). Trang "Không có quyền" tự gọi `reloadUser()` một lần, phòng trường hợp vừa được cấp quyền.
+**Đánh đổi:** F5 trang khi phiên đã bị thu hồi thì chỉ thành "chưa đăng nhập" mà không có lý do (lúc khởi động chỉ có lỗi refresh, không có `code` của access token).
+
+## D17. Token đặt lại mật khẩu: đọc một lần rồi xoá khỏi URL (2026-12-09, F10)
+
+**Bối cảnh:** Link trong mail là `/reset-password?token=...`. Token này đổi được mật khẩu trong 30 phút. Để trên thanh địa chỉ thì nó
+nằm trong lịch sử trình duyệt, lọt vào ảnh chụp màn hình, và có thể bị gửi đi qua header `Referer` khi trang tải tài nguyên ngoài.
+**Chọn:** `ResetPasswordPage` đọc token vào state bằng `useState(() => ...)` (chỉ lần đầu), rồi `setSearchParams({}, { replace: true })`
+để thay URL thành `/reset-password` (không thêm mục lịch sử). Đặt xong thì nếu máy đang đăng nhập cũng đăng xuất luôn, vì BE vừa thu hồi mọi phiên.
+**Đánh đổi:** F5 sau khi mở link là mất token, phải bấm lại link trong mail (link vẫn dùng được nếu chưa đặt mật khẩu).
+
+## D18. Trang quản trị: một mục menu + tab con trong `AdminLayout` (2026-12-09, F13)
+
+**Bối cảnh:** F13 có 5 trang cho ADMIN. Thêm cả 5 lên menu chính thì header chật (màn hẹp phải xuống 2–3 hàng) và lẫn với "Sự kiện" công khai.
+**Chọn:** `NAV_ITEMS` chỉ có `/admin` "Quản trị" (không `end`, nên sáng ở mọi trang `/admin/**`). Route `admin` có element `AdminLayout`
+(thanh tab `NavLink` + `<Outlet />`), các trang là route con. Tab "Tổng quan" có `end` để không sáng ở `/admin/users`.
+**Đánh đổi:** tới trang Người dùng cần 2 lần bấm thay vì 1. Đổi lại header gọn và mọi trang quản trị cùng một khung.
+Danh sách quản trị (người dùng, sự kiện) giữ bộ lọc trên URL như D11, dùng chung hook `useUrlFilters`.
+
+## D19. Tham số boolean 3 trạng thái gửi dạng chuỗi (`triState`) (2026-12-09, F13)
+
+**Bối cảnh:** `toQuery` bỏ qua `false` (để `onlyAvailable=false` khỏi lên URL). Nhưng `enabled` / `active` có 3 nghĩa:
+`true`, `false`, và không lọc. Lọc "Đã khoá" gửi `enabled: false` → bị bỏ → BE trả mọi tài khoản. Lỗi này chỉ lộ ra khi chạy thử.
+**Chọn:** `triState(value)` trong `api/query.ts`: `undefined` → không gửi, `true`/`false` → chuỗi `"true"`/`"false"` (luôn gửi).
+Hàm API nào có tham số kiểu này thì tự đổi trước khi gọi `toQuery` (`adminApi.searchUsers`, `catalogApi.adminSearchVenues`).
+**Đánh đổi:** giữ nguyên hành vi cũ của `toQuery` cho các trang đang chạy đúng, thay vì đổi chung và phải kiểm lại cả trang tìm kiếm công khai.
+
+## D20. Đặt vé: Idempotency-Key theo lựa chọn, FE tự suy ra "hết hạn" (2026-12-09, F7a)
+
+**Bối cảnh:** `POST /bookings` bắt buộc header `Idempotency-Key`. Mục đích: nếu BE đã giữ vé nhưng phản hồi bị mất
+(mạng chập chờn), người dùng bấm lại sẽ KHÔNG giữ thêm một đơn nữa. Ngoài ra job hết hạn của BE chỉ quét 15 giây / lần.
+**Chọn:**
+- Key gắn với **lựa chọn** (danh sách hạng vé + số lượng). Bấm lại với cùng lựa chọn → dùng lại key → BE trả đơn cũ (200).
+  Đổi số lượng → key mới (nếu dùng lại key cho nội dung khác, BE trả 422). Thành công → bỏ key.
+  Key tạo bằng `crypto.randomUUID()`, thiếu (không phải https / localhost) thì tạo từ `getRandomValues`.
+- `displayStatus()`: đơn `HELD` mà `holdExpiresAt` đã qua → hiển thị `EXPIRED`, ẩn nút huỷ. Đồng hồ đếm ngược dùng `useNow()`
+  (setInterval 1 giây, chỉ chạy khi còn đơn HELD). Trình đọc màn hình chỉ nghe câu theo phút, không đọc từng giây.
+- Lỗi giữ chỗ chỉ xoá khi người dùng đổi số lượng, không xoá khi số vé còn lại tự cập nhật (SOLD_OUT → tải lại sự kiện → lựa chọn bị kẹp xuống).
+**Đánh đổi:** FE tự tính trạng thái từ giờ máy khách: đồng hồ máy lệch thì hiển thị lệch vài giây. Chấp nhận được vì BE vẫn là nơi quyết định
+(huỷ đơn đã quá giờ → 409, FE tải lại). Tốt hơn là BE trả `EXPIRED` ngay khi đọc (Cần BE B13).
+

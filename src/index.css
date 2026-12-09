@@ -27,8 +27,12 @@
   --c-danger: #b42318;
   --c-danger-soft: #fdecea;
   --c-danger-line: #f3c0ba;
-  --c-warn: #7a4f00;
+  --c-warn: #7a4f00;        /* cảnh báo: vàng (chữ đậm để đủ tương phản trên nền vàng nhạt) */
   --c-warn-soft: #fff3d1;
+  --c-warn-line: #f2d58b;
+  --c-success: #067647;     /* thành công: xanh lá */
+  --c-success-soft: #e6f6ec;
+  --c-success-line: #a6dfbb;
   --c-shadow: 20 26 51;     /* RGB của bóng đổ */
 }
 
@@ -52,6 +56,10 @@
   --c-danger-line: #6b2420;
   --c-warn: #ffd27a;
   --c-warn-soft: #33280f;
+  --c-warn-line: #6a5218;
+  --c-success: #6ee7a0;
+  --c-success-soft: #0f2c1d;
+  --c-success-line: #1f5a3a;
   --c-shadow: 0 0 0;
 }
 
@@ -75,6 +83,10 @@
   --color-danger-line: var(--c-danger-line);
   --color-warn: var(--c-warn);
   --color-warn-soft: var(--c-warn-soft);
+  --color-warn-line: var(--c-warn-line);
+  --color-success: var(--c-success);
+  --color-success-soft: var(--c-success-soft);
+  --color-success-line: var(--c-success-line);
 
   --shadow-card: 0 1px 2px rgb(var(--c-shadow) / 0.06), 0 12px 32px -12px rgb(var(--c-shadow) / 0.18);
   --shadow-ticket: 0 2px 4px rgb(var(--c-shadow) / 0.08), 0 28px 56px -20px rgb(var(--c-shadow) / 0.35);
