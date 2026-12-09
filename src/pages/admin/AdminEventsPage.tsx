@@ -354,7 +354,8 @@ export function AdminEventPage() {
         onClose={() => setDialog(false)}
       >
         <strong className="text-ink">{e.title}</strong> của {organizerLabel(organizer)} sẽ bị gỡ khỏi trang công khai và{' '}
-        <strong className="text-ink">không khôi phục lại được</strong>. Chỉ dùng cho sự kiện vi phạm hoặc sai thông tin nghiêm trọng.
+        <strong className="text-ink">không khôi phục lại được</strong>. Các đơn đã thanh toán được hoàn tiền, đơn đang giữ chỗ bị huỷ.
+        Chỉ dùng cho sự kiện vi phạm hoặc sai thông tin nghiêm trọng.
       </ConfirmDialog>
     </div>
   )

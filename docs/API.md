@@ -162,6 +162,18 @@ Ghi chú:
 - Đơn chỉ có `eventId` / `ticketTypeId`, chưa có tên (Cần BE B10). FE lấy tên qua `GET /events/{id}`.
 - Cấu hình (`app.booking.hold-ttl` = 10m, `max-tickets-per-user` = 8) chưa có API đọc (Cần BE B12).
 
+### Thanh toán VNPay (`payment/PaymentController`) – BE Mốc 4, FE F7b
+| Method | Path | Trả về | Lỗi |
+|---|---|---|---|
+| POST | `/bookings/{id}/payment-url` (chủ đơn) | `{ paymentUrl }` – link VNPay đã ký, `vnp_ExpireDate` = `holdExpiresAt`, `vnp_ReturnUrl` = `app.payment.vnpay.return-url` (mặc định `http://localhost:5173/payment/return`) | 409 `BOOKING_NOT_PAYABLE` (không còn HELD / đã quá giờ), 404 |
+| GET | `/payments/vnpay/return?vnp_...` (không cần đăng nhập) | `{ signatureValid, success, bookingRef, responseCode }` – CHỈ để hiển thị, không đổi DB. `bookingRef` = id đơn bỏ dấu "-" | |
+| GET | `/payments/vnpay/ipn?vnp_...` | VNPay gọi server-to-server (FE không gọi). `{RspCode, Message}`. Đơn HELD → PAID; tới sau khi hết hạn: còn vé → PAID, hết vé → REFUNDED; khách huỷ trên VNPay → ghi FAILED, đơn vẫn HELD | |
+
+Ghi chú:
+- Thành công khi `vnp_ResponseCode` và `vnp_TransactionStatus` đều `00`. Bảng câu cho mã khác: `pages/bookings/paymentRules.ts`.
+- Huỷ sự kiện (organizer / admin): đơn PAID → REFUNDED, đơn HELD → CANCELLED + nhả vé.
+- Chạy local không có IPN thật (VNPay không gọi được localhost) → dùng ngrok (BE `task4.md` Phần 4.3) hoặc test tự ký IPN.
+
 ## 3. Bảng mã lỗi (`common/error/ErrorCode.java`)
 
 | code | HTTP | Ý nghĩa |
@@ -192,6 +204,7 @@ Ghi chú:
 | `QUANTITY_EXCEEDS_LIMIT` | 400 | Vượt `maxPerOrder` hoặc vượt 8 vé / người / sự kiện (chung một mã, xem B15) |
 | `IDEMPOTENCY_KEY_REUSED` | 422 | Cùng `Idempotency-Key` nhưng nội dung đơn khác |
 | `BOOKING_NOT_CANCELLABLE` | 409 | Huỷ đơn không còn HELD |
+| `BOOKING_NOT_PAYABLE` | 409 | Xin link thanh toán khi đơn không còn HELD hoặc đã quá giờ |
 | `INTERNAL_ERROR` | 500 | Lỗi không lường trước |
 
 401 tầng xác thực: `TOKEN_EXPIRED`, `SESSION_REVOKED`, `ACCOUNT_DISABLED`, `INVALID_TOKEN`, `UNAUTHENTICATED` (bảng ở mục 1).

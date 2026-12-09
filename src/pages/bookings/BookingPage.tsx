@@ -16,8 +16,9 @@ import { useApi } from '../../lib/useApi'
 import { useNow } from '../../lib/useNow'
 import { countdownSpoken, displayStatus, formatCountdown, remainingMs, shortId } from './bookingRules'
 import { fetchEventInfo, UNKNOWN_EVENT } from './eventInfo'
+import { usePay, type PayError } from './usePay'
 
-/** /bookings/:id – một đơn: đếm ngược giữ chỗ, danh sách vé, huỷ giữ chỗ (F7a). */
+/** /bookings/:id – một đơn: đếm ngược giữ chỗ, thanh toán VNPay (F7b), danh sách vé, huỷ giữ chỗ (F7a). */
 export function BookingPage() {
   const { id = '' } = useParams()
   const booking = useApi(`booking:${id}`, (signal) => bookingsApi.get(id, signal))
@@ -43,6 +44,7 @@ function BookingView({ booking, onChanged }: { booking: BookingResponse; onChang
   const [confirming, setConfirming] = useState(false)
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState<Result | null>(null)
+  const payment = usePay(booking.id, onChanged)
 
   const info = event.status === 'success' ? event.data : null
 
@@ -104,7 +106,8 @@ function BookingView({ booking, onChanged }: { booking: BookingResponse; onChang
           </Notice>
         )}
         {result?.tone === 'api' && <ErrorBox error={result.error} className="mt-6" />}
-        {!result && justHeld && status === 'HELD' && (
+        {payment.error && <PayErrorNotice error={payment.error} />}
+        {!result && !payment.error && justHeld && status === 'HELD' && (
           <Notice tone="success" className="mt-6">
             Đã giữ chỗ cho bạn. Hãy thanh toán trước khi hết giờ, quá giờ vé sẽ được trả lại.
           </Notice>
@@ -112,7 +115,23 @@ function BookingView({ booking, onChanged }: { booking: BookingResponse; onChang
       </div>
 
       {status === 'HELD' && (
-        <HoldCard ms={remainingMs(booking, now)} expiresAt={booking.holdExpiresAt} onCancel={() => setConfirming(true)} />
+        <HoldCard
+          ms={remainingMs(booking, now)}
+          expiresAt={booking.holdExpiresAt}
+          paying={payment.busy}
+          onPay={() => void payment.pay()}
+          onCancel={() => setConfirming(true)}
+        />
+      )}
+      {status === 'PAID' && (
+        <Notice tone="success" className="mt-6">
+          Đơn đã thanh toán. Vé điện tử (mã QR để soát vé) sẽ hiện ở đây khi hệ thống phát hành vé hoàn tất.
+        </Notice>
+      )}
+      {status === 'REFUNDED' && (
+        <Notice tone="warning" className="mt-6">
+          Đơn đã được hoàn tiền, do sự kiện bị huỷ hoặc thanh toán tới sau khi vé đã hết. Tiền về tài khoản theo thời gian xử lý của ngân hàng.
+        </Notice>
       )}
       {status === 'EXPIRED' && (
         <Notice tone="warning" className="mt-6">
@@ -165,7 +184,9 @@ function BookingView({ booking, onChanged }: { booking: BookingResponse; onChang
   )
 }
 
-function HoldCard({ ms, expiresAt, onCancel }: { ms: number; expiresAt: string; onCancel: () => void }) {
+type HoldCardProps = { ms: number; expiresAt: string; paying: boolean; onPay: () => void; onCancel: () => void }
+
+function HoldCard({ ms, expiresAt, paying, onPay, onCancel }: HoldCardProps) {
   const urgent = ms < 60_000
   return (
     <section aria-labelledby="hold-title" className="mt-6 rounded-2xl bg-surface p-5 ring-1 ring-line sm:p-6">
@@ -189,15 +210,30 @@ function HoldCard({ ms, expiresAt, onCancel }: { ms: number; expiresAt: string; 
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button variant="secondary" onClick={onCancel}>
+          <Button variant="secondary" onClick={onCancel} disabled={paying}>
             Huỷ giữ chỗ
           </Button>
-          <Button disabled>Thanh toán</Button>
+          <Button onClick={onPay} loading={paying}>
+            Thanh toán
+          </Button>
         </div>
       </div>
-      <p className="mt-4 text-sm text-muted">Thanh toán trực tuyến đang được hoàn thiện. Bạn vẫn có thể huỷ để trả vé.</p>
+      <p className="mt-4 text-sm text-muted">
+        Bạn sẽ được chuyển sang trang VNPay. Link thanh toán hết hạn cùng lúc với thời gian giữ chỗ.
+      </p>
     </section>
   )
+}
+
+export function PayErrorNotice({ error }: { error: PayError }) {
+  if (error.kind === 'not-payable') {
+    return (
+      <Notice tone="error" className="mt-6">
+        Đơn không còn thanh toán được: thời gian giữ chỗ đã hết hoặc đơn đã thay đổi.
+      </Notice>
+    )
+  }
+  return <ErrorBox error={error.error} className="mt-6" />
 }
 
 function ticketName(info: PublicEventDetail | null, ticketTypeId: string, loading: boolean) {

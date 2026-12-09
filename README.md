@@ -61,7 +61,9 @@ Giao diện web (React) cho hệ thống đặt vé sự kiện. Backend Spring 
   Hết vé giữa chừng → báo đỏ và số vé còn lại tự cập nhật.
 - **Đơn của tôi** `/bookings` (menu chính; vai trò khác mở từ menu tài khoản): mọi đơn, mới nhất trước, đơn đang giữ có đồng hồ còn lại.
   Trang đơn `/bookings/:id`: đếm ngược, vé trong đơn, tổng tiền, **Huỷ giữ chỗ** (vé trả lại ngay). Hết giờ tự chuyển "Hết hạn".
-- **Thanh toán chưa có:** nút "Thanh toán" đang khoá, chờ BE Mốc 4. Đơn đã thanh toán khách không tự huỷ được (chỉ hoàn tiền khi sự kiện bị huỷ).
+- **Thanh toán VNPay:** nút "Thanh toán" trên đơn đang giữ chuyển sang VNPay. Quay về trang `/payment/return`: thành công / thất bại có lý do
+  (thanh toán lại được khi còn giữ chỗ) / đang chờ VNPay xác nhận (trang tự cập nhật). Đơn đã thanh toán khách không tự huỷ được;
+  sự kiện bị huỷ thì đơn tự chuyển "Đã hoàn tiền".
 
 ### Nhà tổ chức (`ORGANIZER`)
 
@@ -112,7 +114,6 @@ Menu chính có một mục **Quản trị**; bên trong là các tab:
 
 | Chức năng | Chờ gì |
 |---|---|
-| Thanh toán, hoàn tiền (Khách hàng) | BE Mốc 4: VNPay (F7b) |
 | Vé QR của tôi, màn soát vé cho Nhân viên | BE Mốc 5 (F8) |
 
 Danh sách đầy đủ kèm tiêu chí chấp nhận: [`docs/ROADMAP.md`](docs/ROADMAP.md).

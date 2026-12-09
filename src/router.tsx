@@ -11,6 +11,7 @@ import { LoginPage } from './pages/LoginPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { BookingPage } from './pages/bookings/BookingPage'
 import { MyBookingsPage } from './pages/bookings/MyBookingsPage'
+import { PaymentReturnPage } from './pages/bookings/PaymentReturnPage'
 import { AdminEventPage, AdminEventsPage } from './pages/admin/AdminEventsPage'
 import { AdminLayout } from './pages/admin/AdminLayout'
 import { AdminOverviewPage } from './pages/admin/AdminOverviewPage'
@@ -52,6 +53,8 @@ export const router = createBrowserRouter([
           // Đặt vé: BE cho mọi role đã đăng nhập (F7a)
           { path: 'bookings', element: <MyBookingsPage /> },
           { path: 'bookings/:id', element: <BookingPage /> },
+          // VNPay đưa trình duyệt về đây (BE: app.payment.vnpay.return-url). Cần đăng nhập để xem đơn (F7b)
+          { path: 'payment/return', element: <PaymentReturnPage /> },
         ],
       },
       {

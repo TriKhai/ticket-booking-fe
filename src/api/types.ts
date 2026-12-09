@@ -292,3 +292,19 @@ export type BookingResponse = {
 
 /** booking/dto/BookingSummary.java – một dòng của GET /bookings/me. */
 export type BookingSummary = Omit<BookingResponse, 'items'>
+
+// ---------- Thanh toán (payment/PaymentController, Mốc 4 – F7b) ----------
+/** PaymentController.PaymentUrlResponse – link trang VNPay, hết hạn cùng lúc với giữ chỗ (vnp_ExpireDate). */
+export type PaymentUrlResponse = { paymentUrl: string }
+
+/**
+ * PaymentController.ReturnResponse – BE kiểm chữ ký các tham số vnp_* VNPay gắn vào URL khi đưa khách về.
+ * CHỈ để hiển thị: đơn chỉ thành PAID khi IPN (VNPay gọi thẳng BE) tới.
+ * bookingRef = vnp_TxnRef = id đơn bỏ dấu "-" (32 ký tự hex). responseCode = vnp_ResponseCode ("00" = thành công).
+ */
+export type VnpayReturnResponse = {
+  signatureValid: boolean
+  success: boolean
+  bookingRef: string | null
+  responseCode: string | null
+}

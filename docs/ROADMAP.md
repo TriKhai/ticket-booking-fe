@@ -17,7 +17,7 @@ Gọi Claude làm một mục: `/feature F1`.
 | F5 | ADMIN: quản lý địa điểm, đổi role user | 2.0 ✅, 2.1b ✅ | ✅ Xong (2026-12-08) |
 | F6 | Trang công khai: danh sách + tìm kiếm event | 2.3 ✅ (BE PR #7) | ✅ Xong (2026-12-08) |
 | F7a | Chọn vé, giữ chỗ, đếm ngược, đơn của tôi, huỷ giữ chỗ | Mốc 3 ✅ (BE PR #12) | ✅ Xong (2026-12-09) |
-| F7b | Thanh toán VNPay, kết quả thanh toán, hoàn tiền khi huỷ sự kiện | **Mốc 4 chưa có** | ⏸ chờ BE |
+| F7b | Thanh toán VNPay, kết quả thanh toán, hoàn tiền khi huỷ sự kiện | Mốc 4 ✅ (BE PR #13) | ✅ Xong (2026-12-09) |
 | F8 | Vé QR của tôi, màn soát vé cho STAFF | **Mốc 5 chưa có** | ⏸ chờ BE |
 | F9 | Đồng bộ API mới: `/venues` phân trang, role STAFF, `active`, 401 có `code` (bị thay phiên / bị khoá) | BE `feature/m2-admin-gaps` | ✅ Xong (2026-12-09) |
 | F10 | Tài khoản: sửa họ tên, đổi mật khẩu, quên / đặt lại mật khẩu | như trên | ✅ Xong (2026-12-09) |
@@ -66,6 +66,23 @@ Tiêu chí chấp nhận (✔ = đã kiểm bằng máy, 👀 = cần bạn ch�
 - [x] Đăng nhập / Đăng ký trong khung tấm vé (`AuthShell`). Trang 404 hình cuống vé.
 - [x] Kiểm bằng ảnh chụp Chrome headless: desktop + điện thoại (390px), sáng + tối, đã đăng nhập (giả lập API), lỗi form.
 - [x] Tôn trọng "giảm chuyển động" của hệ điều hành (`motion-reduce:`), focus bàn phím luôn thấy rõ.
+
+## F7b – Thanh toán VNPay ✅ (2026-12-09)
+
+Nhánh `feature/f7b-payment` (từ `develop`). BE: Mốc 4 (PR #13). Quyết định: D21.
+
+- [x] Nút **Thanh toán** trên đơn đang giữ → `POST /bookings/{id}/payment-url` → chuyển trình duyệt sang VNPay.
+      `BOOKING_NOT_PAYABLE` → báo đỏ + tải lại đơn (vd vừa bị huỷ ở tab khác).
+- [x] `/payment/return`: BE kiểm chữ ký; hiện kết quả theo **trạng thái đơn** (IPN quyết định), hỏi lại mỗi 2 giây tối đa 30 giây.
+      Thành công / thất bại có lý do theo mã VNPay + "Thanh toán lại (còn m:ss)" / chữ ký sai (cảnh báo vàng) / đã hoàn tiền /
+      quá 30 giây chưa có IPN (cảnh báo vàng + "Kiểm tra lại"). Query `vnp_*` được thay bằng `?booking=<id>` (F5 vẫn đúng).
+- [x] Đơn PAID: thông báo xanh, hết nút huỷ / thanh toán. Đơn REFUNDED: cảnh báo vàng giải thích.
+- [x] Hộp xác nhận huỷ sự kiện (organizer + admin) nói rõ: đơn đã thanh toán được hoàn tiền, đơn đang giữ bị huỷ.
+- [x] Chạy thử Chrome headless với BE `develop` (Mốc 4) + IPN **tự ký bằng HMAC-SHA512** như VNPay (không gọi mạng ngoài,
+      trang VNPay được thay bằng trang giả qua CDP Fetch): 15/15, sáng + tối + 390px, 0 lỗi console. Có cả IPN tới muộn sau khi hết giữ chỗ.
+      Ghi chú: khoảng 3/10 lần chạy đủ bộ có 1 bài trượt vì Chrome headless hiện trang trống sau khi chuyển trang (trang chưa tải cả CSS của app);
+      6/6 lần chạy riêng các bài đó đều đạt. Chưa tìm ra nguyên nhân, nghi ở harness.
+- [ ] Bạn tự chạy tay 1 lần với VNPay sandbox thật (thẻ test NCB + ngrok cho IPN, BE `task4.md` Phần 4.3).
 
 ## F7a – Đặt vé: chọn vé, giữ chỗ, đơn của tôi ✅ (2026-12-09)
 
@@ -232,4 +249,6 @@ vì BE không có API xoá địa điểm: tạo thật sẽ để rác vĩnh vi
 | B13 | Trả `EXPIRED` ngay khi đọc đơn `HELD` đã quá `holdExpiresAt` (tính trong mapper/service, không chờ job 15 giây) | Mọi client thấy cùng một trạng thái; FE đang tự suy ra từ giờ máy khách (D20) | ⬜ |
 | B14 | Chính sách huỷ đơn **đã thanh toán**: khách hiện không tự huỷ / xin hoàn được (chỉ hoàn khi sự kiện bị huỷ, Task 4.4). Nếu muốn cho phép: `POST /bookings/{id}/refund-request` + hạn chót + phí | Quyết định nghiệp vụ cho Mốc 4, ảnh hưởng F7b | ⬜ cần quyết định |
 | B15 | Tách `QUANTITY_EXCEEDS_LIMIT` thành 2 mã: vượt `maxPerOrder` và vượt giới hạn vé / người / sự kiện (vd `USER_TICKET_LIMIT_EXCEEDED`) | FE rẽ nhánh theo `code` (quy ước), một mã cho 2 nghĩa thì không hiện đúng hướng dẫn được | ⬜ |
+| B17 | `BookingResponse` thêm `paidAt` và lý do hoàn tiền (`refundReason`: `EVENT_CANCELLED`, `SOLD_OUT_AFTER_EXPIRY`...). BE đã có lý do trong sự kiện `BookingRefunded` nhưng không trả ra API | Đơn REFUNDED chỉ giải thích chung chung "do sự kiện bị huỷ hoặc vé đã hết" | ⬜ |
+| B18 | `GET /payments/vnpay/return` trả thêm `bookingId` (UUID) thay vì chỉ `bookingRef` (hex 32 ký tự) | FE phải tự đổi ngược định dạng `TxnRef` (`refToBookingId`): BE đổi cách sinh mã là FE gãy | ⬜ |
 | B16 | ORGANIZER xem đơn của sự kiện mình (`GET /organizer/events/{id}/bookings`, phân trang, lọc trạng thái) | Ban tổ chức chỉ thấy con số "đã bán", không biết ai giữ / mua; cần cho F8 (soát vé) và đối soát | ⬜ để sau |

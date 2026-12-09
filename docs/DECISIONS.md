@@ -170,3 +170,18 @@ Hàm API nào có tham số kiểu này thì tự đổi trước khi gọi `toQ
 **Đánh đổi:** FE tự tính trạng thái từ giờ máy khách: đồng hồ máy lệch thì hiển thị lệch vài giây. Chấp nhận được vì BE vẫn là nơi quyết định
 (huỷ đơn đã quá giờ → 409, FE tải lại). Tốt hơn là BE trả `EXPIRED` ngay khi đọc (Cần BE B13).
 
+## D21. Trang kết quả thanh toán: tin IPN, không tin URL; hỏi lại trạng thái đơn (2026-12-09, F7b)
+
+**Bối cảnh:** VNPay báo kết quả 2 đường: **IPN** (server VNPay gọi thẳng BE, có chữ ký → BE đổi đơn thành PAID) và **return URL**
+(trình duyệt khách quay về `/payment/return?vnp_...`). Return URL không đáng tin để quyết định (khách sửa / tự gõ URL được, tắt tab là mất),
+và IPN có thể tới **trước hoặc sau** lúc khách quay về.
+**Chọn:**
+- Trang return gửi nguyên query cho `GET /payments/vnpay/return` để BE kiểm chữ ký → biết VNPay báo gì (thành công / mã lỗi / chữ ký sai).
+  Nhưng trạng thái hiển thị luôn lấy từ **đơn** (`GET /bookings/{id}`), không từ URL.
+- Chưa có kết quả cuối (PAID / REFUNDED) và VNPay không báo thất bại → hỏi lại đơn mỗi 2 giây, tối đa 30 giây; quá thì cảnh báo vàng + "Kiểm tra lại".
+  Vẫn chờ cả khi đơn đã EXPIRED / CANCELLED: IPN tới muộn vẫn được BE xử lý (còn vé → PAID, hết → REFUNDED).
+- Đọc query `vnp_*` một lần rồi thay URL bằng `?booking=<id>` (giống D17): URL gọn, F5 vẫn xem được trạng thái.
+- Hẹn giờ hỏi lại là `setInterval` trong effect chỉ phụ thuộc `polling`; `reload` giữ qua `useRef`.
+  Lỗi thật test bắt được: để `booking.reload` (hàm mới mỗi render) trong deps + trang render mỗi giây (đồng hồ) → `setTimeout(2s)` bị huỷ trước khi chạy, trang không bao giờ tự cập nhật.
+**Đánh đổi:** tối đa 15 request / 30 giây cho một khách đang chờ. Cách gọn hơn là BE đẩy (SSE / WebSocket), chưa cần ở quy mô này.
+

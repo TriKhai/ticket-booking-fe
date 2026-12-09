@@ -232,7 +232,8 @@ function EventManager({ event, notice, onDone, onFailed }: ManagerProps) {
         onConfirm={() => void runAction('cancel')}
         onClose={() => setDialog(null)}
       >
-        Sự kiện sẽ bị gỡ khỏi trang công khai và <strong className="text-ink">không khôi phục lại được</strong>.
+        Sự kiện sẽ bị gỡ khỏi trang công khai và <strong className="text-ink">không khôi phục lại được</strong>. Các đơn đã thanh toán
+        được hoàn tiền, các đơn đang giữ chỗ bị huỷ.
       </ConfirmDialog>
       <ConfirmDialog
         open={dialog === 'delete'}
