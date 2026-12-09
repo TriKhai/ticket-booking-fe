@@ -264,3 +264,31 @@ export type CategoryCreateRequest = { code: string; name: string }
 
 /** event/dto/CategoryUpdateRequest.java – chỉ đổi tên, code cố định. */
 export type CategoryUpdateRequest = { name: string }
+
+// ---------- Đặt vé (booking/, Mốc 3 – F7a) ----------
+/**
+ * BookingStatus.java. Mốc 3 làm HELD / EXPIRED / CANCELLED; PAID, REFUNDED có từ Mốc 4.
+ * HELD mà holdExpiresAt đã qua: job của BE (quét 15 giây/lần) chưa kịp đổi → FE coi là hết hạn (D20).
+ */
+export type BookingStatus = 'HELD' | 'PAID' | 'EXPIRED' | 'CANCELLED' | 'REFUNDED'
+
+/** booking/HoldRequest.java – 1..10 dòng, không trùng hạng vé; mỗi dòng 1..10 vé và ≤ maxPerOrder của hạng. */
+export type HoldRequest = {
+  eventId: Uuid
+  items: { ticketTypeId: Uuid; quantity: number }[]
+}
+
+/** booking/dto/BookingResponse.java. Chưa có tên sự kiện / tên hạng vé (Cần BE B10). */
+export type BookingResponse = {
+  id: Uuid
+  eventId: Uuid
+  status: BookingStatus
+  totalAmount: number
+  holdExpiresAt: IsoInstant
+  createdAt: IsoInstant
+  /** unitPrice: giá chốt lúc giữ chỗ (organizer đổi giá sau đó không ảnh hưởng). */
+  items: { ticketTypeId: Uuid; quantity: number; unitPrice: number }[]
+}
+
+/** booking/dto/BookingSummary.java – một dòng của GET /bookings/me. */
+export type BookingSummary = Omit<BookingResponse, 'items'>

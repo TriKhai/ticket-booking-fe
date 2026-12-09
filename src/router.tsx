@@ -9,6 +9,8 @@ import { ForgotPasswordPage } from './pages/ForgotPasswordPage'
 import { HomePage } from './pages/HomePage'
 import { LoginPage } from './pages/LoginPage'
 import { NotFoundPage } from './pages/NotFoundPage'
+import { BookingPage } from './pages/bookings/BookingPage'
+import { MyBookingsPage } from './pages/bookings/MyBookingsPage'
 import { AdminEventPage, AdminEventsPage } from './pages/admin/AdminEventsPage'
 import { AdminLayout } from './pages/admin/AdminLayout'
 import { AdminOverviewPage } from './pages/admin/AdminOverviewPage'
@@ -45,7 +47,12 @@ export const router = createBrowserRouter([
       { path: 'reset-password', element: <ResetPasswordPage /> },
       {
         element: <RequireRole />, // chỉ cần đăng nhập, role nào cũng được
-        children: [{ path: 'account', element: <AccountPage /> }],
+        children: [
+          { path: 'account', element: <AccountPage /> },
+          // Đặt vé: BE cho mọi role đã đăng nhập (F7a)
+          { path: 'bookings', element: <MyBookingsPage /> },
+          { path: 'bookings/:id', element: <BookingPage /> },
+        ],
       },
       {
         element: <RequireRole roles={['ORGANIZER']} />,

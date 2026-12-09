@@ -148,6 +148,20 @@ Quy tắc nghiệp vụ FE nên biết (BE vẫn kiểm lại):
 | GET | `/admin/events/{id}` | `AdminEventDetail { event: EventResponse, organizer }` | 404 |
 | POST | `/admin/events/{id}/cancel` | `AdminEventDetail` | 409 `INVALID_STATUS_TRANSITION` |
 
+### Đặt vé (`booking/BookingController`) – mọi role đã đăng nhập (BE Mốc 3, FE F7a)
+| Method | Path | Trả về | Lỗi |
+|---|---|---|---|
+| POST | `/bookings` + header `Idempotency-Key` (1..64 ký tự), body `HoldRequest {eventId, items[{ticketTypeId, quantity}]}` | 201 `BookingResponse` (HELD, giữ 10 phút). Cùng key + cùng body → **200** đơn cũ, không trừ vé lần 2 | 409 `SOLD_OUT`, 409 `EVENT_NOT_ON_SALE`, 400 `QUANTITY_EXCEEDS_LIMIT` (vượt `maxPerOrder` **hoặc** quá 8 vé / người / sự kiện tính cả HELD + PAID), 400 `INVALID_REFERENCE` (hạng vé không thuộc sự kiện), 400 `INVALID_PARAMETER` (trùng hạng vé, key sai độ dài), 422 `IDEMPOTENCY_KEY_REUSED` (cùng key, body khác) |
+| GET | `/bookings/me?page=&size=` | `PageResponse<BookingSummary>` mới nhất trước (mặc định `createdAt,desc`, 20) | |
+| GET | `/bookings/{id}` | `BookingResponse` (có `items[{ticketTypeId, quantity, unitPrice}]`) | 404 (không có / của người khác) |
+| POST | `/bookings/{id}/cancel` | `BookingResponse` (CANCELLED, vé nhả lại ngay) | 409 `BOOKING_NOT_CANCELLABLE` (không còn HELD) |
+
+Ghi chú:
+- `BookingStatus`: `HELD → PAID | EXPIRED | CANCELLED`, `PAID → REFUNDED` (PAID / REFUNDED có từ Mốc 4).
+- Job hết hạn quét 15 giây / lần: đơn quá `holdExpiresAt` có thể vẫn là `HELD` tới lần quét sau. FE hiển thị là hết hạn (D20).
+- Đơn chỉ có `eventId` / `ticketTypeId`, chưa có tên (Cần BE B10). FE lấy tên qua `GET /events/{id}`.
+- Cấu hình (`app.booking.hold-ttl` = 10m, `max-tickets-per-user` = 8) chưa có API đọc (Cần BE B12).
+
 ## 3. Bảng mã lỗi (`common/error/ErrorCode.java`)
 
 | code | HTTP | Ý nghĩa |
@@ -173,6 +187,11 @@ Quy tắc nghiệp vụ FE nên biết (BE vẫn kiểm lại):
 | `VENUE_IN_USE` | 409 | Xoá địa điểm đã có sự kiện → chỉ ẩn được |
 | `CATEGORY_CODE_DUPLICATED` | 409 | |
 | `TICKET_TYPE_IN_USE` | 409 | Xoá hạng vé đã có người đặt |
+| `SOLD_OUT` | 409 | Không đủ vé (giữ chỗ) |
+| `EVENT_NOT_ON_SALE` | 409 | Chưa mở bán / đã ngừng bán / không PUBLISHED |
+| `QUANTITY_EXCEEDS_LIMIT` | 400 | Vượt `maxPerOrder` hoặc vượt 8 vé / người / sự kiện (chung một mã, xem B15) |
+| `IDEMPOTENCY_KEY_REUSED` | 422 | Cùng `Idempotency-Key` nhưng nội dung đơn khác |
+| `BOOKING_NOT_CANCELLABLE` | 409 | Huỷ đơn không còn HELD |
 | `INTERNAL_ERROR` | 500 | Lỗi không lường trước |
 
 401 tầng xác thực: `TOKEN_EXPIRED`, `SESSION_REVOKED`, `ACCOUNT_DISABLED`, `INVALID_TOKEN`, `UNAUTHENTICATED` (bảng ở mục 1).

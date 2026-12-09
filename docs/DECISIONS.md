@@ -155,3 +155,18 @@ Danh sách quản trị (người dùng, sự kiện) giữ bộ lọc trên URL
 **Chọn:** `triState(value)` trong `api/query.ts`: `undefined` → không gửi, `true`/`false` → chuỗi `"true"`/`"false"` (luôn gửi).
 Hàm API nào có tham số kiểu này thì tự đổi trước khi gọi `toQuery` (`adminApi.searchUsers`, `catalogApi.adminSearchVenues`).
 **Đánh đổi:** giữ nguyên hành vi cũ của `toQuery` cho các trang đang chạy đúng, thay vì đổi chung và phải kiểm lại cả trang tìm kiếm công khai.
+
+## D20. Đặt vé: Idempotency-Key theo lựa chọn, FE tự suy ra "hết hạn" (2026-12-09, F7a)
+
+**Bối cảnh:** `POST /bookings` bắt buộc header `Idempotency-Key`. Mục đích: nếu BE đã giữ vé nhưng phản hồi bị mất
+(mạng chập chờn), người dùng bấm lại sẽ KHÔNG giữ thêm một đơn nữa. Ngoài ra job hết hạn của BE chỉ quét 15 giây / lần.
+**Chọn:**
+- Key gắn với **lựa chọn** (danh sách hạng vé + số lượng). Bấm lại với cùng lựa chọn → dùng lại key → BE trả đơn cũ (200).
+  Đổi số lượng → key mới (nếu dùng lại key cho nội dung khác, BE trả 422). Thành công → bỏ key.
+  Key tạo bằng `crypto.randomUUID()`, thiếu (không phải https / localhost) thì tạo từ `getRandomValues`.
+- `displayStatus()`: đơn `HELD` mà `holdExpiresAt` đã qua → hiển thị `EXPIRED`, ẩn nút huỷ. Đồng hồ đếm ngược dùng `useNow()`
+  (setInterval 1 giây, chỉ chạy khi còn đơn HELD). Trình đọc màn hình chỉ nghe câu theo phút, không đọc từng giây.
+- Lỗi giữ chỗ chỉ xoá khi người dùng đổi số lượng, không xoá khi số vé còn lại tự cập nhật (SOLD_OUT → tải lại sự kiện → lựa chọn bị kẹp xuống).
+**Đánh đổi:** FE tự tính trạng thái từ giờ máy khách: đồng hồ máy lệch thì hiển thị lệch vài giây. Chấp nhận được vì BE vẫn là nơi quyết định
+(huỷ đơn đã quá giờ → 409, FE tải lại). Tốt hơn là BE trả `EXPIRED` ngay khi đọc (Cần BE B13).
+

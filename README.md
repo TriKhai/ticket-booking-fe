@@ -56,8 +56,12 @@ Giao diện web (React) cho hệ thống đặt vé sự kiện. Backend Spring 
 
 ### Khách hàng (`CUSTOMER`)
 
-- Hiện có các chức năng của Khách cùng phần dùng chung ở trên.
-- **Đặt vé chưa có:** nút "Đặt vé" đang khoá, chờ BE làm phần đơn hàng và thanh toán.
+- **Đặt vé (giữ chỗ)** trên trang sự kiện: chọn số vé từng hạng bằng nút − / +, xem tổng tiền, bấm **Giữ chỗ**.
+  Vé được giữ 10 phút; mỗi người tối đa 8 vé cho một sự kiện. Mạng chập chờn bấm lại cũng không bị giữ trùng 2 đơn.
+  Hết vé giữa chừng → báo đỏ và số vé còn lại tự cập nhật.
+- **Đơn của tôi** `/bookings` (menu chính; vai trò khác mở từ menu tài khoản): mọi đơn, mới nhất trước, đơn đang giữ có đồng hồ còn lại.
+  Trang đơn `/bookings/:id`: đếm ngược, vé trong đơn, tổng tiền, **Huỷ giữ chỗ** (vé trả lại ngay). Hết giờ tự chuyển "Hết hạn".
+- **Thanh toán chưa có:** nút "Thanh toán" đang khoá, chờ BE Mốc 4. Đơn đã thanh toán khách không tự huỷ được (chỉ hoàn tiền khi sự kiện bị huỷ).
 
 ### Nhà tổ chức (`ORGANIZER`)
 
@@ -108,7 +112,7 @@ Menu chính có một mục **Quản trị**; bên trong là các tab:
 
 | Chức năng | Chờ gì |
 |---|---|
-| Đặt vé, giữ chỗ, thanh toán (Khách hàng) | BE Mốc 3–4: đơn hàng và thanh toán (F7) |
+| Thanh toán, hoàn tiền (Khách hàng) | BE Mốc 4: VNPay (F7b) |
 | Vé QR của tôi, màn soát vé cho Nhân viên | BE Mốc 5 (F8) |
 
 Danh sách đầy đủ kèm tiêu chí chấp nhận: [`docs/ROADMAP.md`](docs/ROADMAP.md).

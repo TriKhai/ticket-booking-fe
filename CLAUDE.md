@@ -86,6 +86,9 @@ docs/          API.md (hợp đồng với BE), ROADMAP.md (việc cần làm), 
 - Sửa event phải gửi `version` lấy từ lần đọc trước. Sai version → 409 `CONCURRENT_MODIFICATION` → bảo người dùng tải lại.
 - `UserResponse` có field tên `createAt` (BE đặt thiếu chữ d). Giữ nguyên cho tới khi BE sửa.
 - BE **không bật CORS**. Dev đi qua Vite proxy.
+- **Đặt vé (Mốc 3)**: `POST /bookings` bắt buộc header `Idempotency-Key` (dùng lại key khi bấm lại cùng lựa chọn, D20). Giữ 10 phút, tối đa 8 vé / người / sự kiện.
+  Đơn `HELD` quá `holdExpiresAt` có thể chưa đổi trạng thái (job 15 giây) → hiển thị qua `displayStatus()` (`pages/bookings/bookingRules.ts`).
+  Đơn chỉ có `eventId` / `ticketTypeId` → lấy tên qua `fetchEventInfo(s)` (`pages/bookings/eventInfo.ts`). Test hết hạn nhanh: BE chạy với `APP_BOOKING_HOLDTTL=45s`.
 - API công khai `GET /events` chỉ trả event `PUBLISHED`; chi tiết event DRAFT/CANCELLED → 404. Sắp xếp chỉ nhận `startsAt`, `createdAt`, `title` (khác → 400 `INVALID_PARAMETER`). `size` tối đa 50.
 
 ## Quy trình làm việc (bắt buộc)
