@@ -21,7 +21,7 @@ Gọi Claude làm một mục: `/feature F1`.
 | F9 | Đồng bộ API mới: `/venues` phân trang, role STAFF, `active`, 401 có `code` (bị thay phiên / bị khoá) | BE `feature/m2-admin-gaps` | ✅ Xong (2026-12-09) |
 | F10 | Tài khoản: sửa họ tên, đổi mật khẩu, quên / đặt lại mật khẩu | như trên | ✅ Xong (2026-12-09) |
 | F11 | ORGANIZER: lọc danh sách, xoá nháp, sửa / xoá hạng vé, phân công nhân viên | như trên | ✅ Xong (2026-12-09) |
-| F12 | STAFF: sự kiện được giao | như trên | 🔄 code xong, `npm run check` xanh, **chưa chạy thử trình duyệt** |
+| F12 | STAFF: sự kiện được giao | như trên | ✅ Xong (2026-12-09) |
 | F13 | ADMIN: tổng quan, người dùng (tìm, khoá, đổi role), sự kiện, địa điểm (ẩn / xoá), thể loại | như trên | ⬜ |
 
 ---
@@ -65,6 +65,15 @@ Tiêu chí chấp nhận (✔ = đã kiểm bằng máy, 👀 = cần bạn ch�
 - [x] Đăng nhập / Đăng ký trong khung tấm vé (`AuthShell`). Trang 404 hình cuống vé.
 - [x] Kiểm bằng ảnh chụp Chrome headless: desktop + điện thoại (390px), sáng + tối, đã đăng nhập (giả lập API), lỗi form.
 - [x] Tôn trọng "giảm chuyển động" của hệ điều hành (`motion-reduce:`), focus bàn phím luôn thấy rõ.
+
+## F12 – STAFF: sự kiện được giao ✅ (2026-12-09)
+
+10/10 đạt (Chrome headless + BE `feature/m2-admin-gaps` trên DB test):
+- [x] Menu "Sự kiện được giao" chỉ STAFF thấy; khách hàng vào `/staff/events` → "Không có quyền".
+- [x] `/staff/events`: chia "Sắp diễn ra" và "Đã qua hoặc đã huỷ", có nhãn trạng thái; chưa được giao → trạng thái rỗng.
+      Sự kiện không được giao không bao giờ hiện.
+- [x] `/staff/events/:id`: địa điểm, giờ bắt đầu, hạng vé (giá, đã bán/tổng), cảnh báo vàng "soát vé sẽ có khi đặt vé xong".
+      Sự kiện không được giao hoặc mã sai → "Không tìm thấy sự kiện". Màn 390px không tràn ngang.
 
 ## F11 – ORGANIZER: lọc, xoá nháp, sửa / xoá hạng vé, phân công nhân viên ✅ (2026-12-09)
 
