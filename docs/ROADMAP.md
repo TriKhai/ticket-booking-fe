@@ -24,6 +24,7 @@ Gọi Claude làm một mục: `/feature F1`.
 | F11 | ORGANIZER: lọc danh sách, xoá nháp, sửa / xoá hạng vé, phân công nhân viên | như trên | ✅ Xong (2026-12-09) |
 | F12 | STAFF: sự kiện được giao | như trên | ✅ Xong (2026-12-09) |
 | F13 | ADMIN: tổng quan, người dùng (tìm, khoá, đổi role), sự kiện, địa điểm (ẩn / xoá), thể loại | như trên | ✅ Xong (2026-12-09) |
+| P1 | Tách code theo trang: trang cần đăng nhập / theo role chỉ tải khi vào, trang lỗi khi tải hỏng | – | ✅ Xong (2026-12-09) |
 
 ---
 
@@ -67,6 +68,18 @@ Tiêu chí chấp nhận (✔ = đã kiểm bằng máy, 👀 = cần bạn ch�
 - [x] Kiểm bằng ảnh chụp Chrome headless: desktop + điện thoại (390px), sáng + tối, đã đăng nhập (giả lập API), lỗi form.
 - [x] Tôn trọng "giảm chuyển động" của hệ điều hành (`motion-reduce:`), focus bàn phím luôn thấy rõ.
 
+## P1 – Tách code theo trang ✅ (2026-12-09)
+
+Nhánh `feature/p1-lazy-routes` (từ `feature/f8-tickets-checkin`). Quyết định: D23.
+
+- [x] Trang công khai (trang chủ, sự kiện, chi tiết, đăng nhập, đăng ký, 404) vẫn trong gói chính. 21 route còn lại dùng `lazy`
+      qua hàm `page()` trong `router.tsx` → mỗi file trang thành một file JS riêng. Gói chính **516 → 390 kB** (gzip 148 → 120 kB), hết cảnh báo 500 kB.
+- [x] Mở thẳng trang lazy (gõ URL, F5): khung xám `PageSkeleton` trong Layout (vẫn còn menu), không trắng trang.
+- [x] Chuyển trang sang trang chưa tải: thanh mảnh chạy ở mép trên header (`useNavigation`), có `motion-reduce`.
+- [x] Tải file trang thất bại (mạng rớt, web vừa cập nhật) / trang lỗi khi vẽ: `RouteErrorPage` vàng, chữ dễ hiểu, nút "Tải lại trang".
+- [x] Chạy thử Chrome headless trên **bản build** (`vite preview`) + BE `develop`: 11/11 (tải đúng file khi cần, chặn mạng file trang,
+      mạng chậm 1,5 giây, đủ 4 role), 0 lỗi console, không có cảnh báo thiếu `HydrateFallback`.
+
 ## F8 – Vé điện tử (QR) và soát vé ✅ (2026-12-09)
 
 Nhánh `feature/f8-tickets-checkin` (từ `feature/f7b-payment`). BE: Mốc 5 (PR #14). Quyết định: D22.
@@ -80,7 +93,7 @@ Nhánh `feature/f8-tickets-checkin` (từ `feature/f7b-payment`). BE: Mốc 5 (P
 - [x] Chạy thử Chrome headless với BE `develop` (Mốc 5), vé phát hành qua IPN tự ký: 15/15, sáng + tối + 390px, 0 lỗi console.
       Camera thử bằng BarcodeDetector + getUserMedia giả (Chrome Linux không có API thật): mỗi QR chỉ gửi 1 lần dù camera thấy liên tục.
 - [ ] Bạn tự thử camera thật 1 lần trên điện thoại Android (Chrome) qua https (vd ngrok tới cổng 5173).
-- [ ] Gói JS vượt 500 kB (516 kB, gzip 148 kB) → Vite cảnh báo. Việc sau: tách code theo trang (`lazy` của React Router) cho các trang theo role.
+- [x] Gói JS vượt 500 kB (516 kB, gzip 148 kB) → Vite cảnh báo. Đã làm ở P1: tách code theo trang.
 
 ## F7b – Thanh toán VNPay ✅ (2026-12-09)
 

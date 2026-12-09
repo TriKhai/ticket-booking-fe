@@ -1,4 +1,4 @@
-import { NavLink, Outlet } from 'react-router'
+import { NavLink, Outlet, useNavigation } from 'react-router'
 import { canSee, NAV_ITEMS } from '../auth/access'
 import { useAuth } from '../auth/authContext'
 import { Logo } from './Logo'
@@ -15,6 +15,8 @@ const navClass = ({ isActive }: { isActive: boolean }) =>
 /** Khung chung của mọi trang: thanh trên cùng (dính khi cuộn) + nội dung theo URL (<Outlet />) + chân trang. */
 export function Layout() {
   const { status, user, logout } = useAuth()
+  // Đang chuyển sang trang lazy chưa tải (P1): router giữ trang cũ tới khi file JS về → báo bằng thanh mảnh trên cùng.
+  const navigating = useNavigation().state !== 'idle'
   const navItems = NAV_ITEMS.filter((item) => canSee(item, user?.role))
   const navLinks = navItems.map((item) => (
     <NavLink key={item.to} to={item.to} end={item.end} className={navClass}>
@@ -32,6 +34,11 @@ export function Layout() {
       </a>
 
       <header className="sticky top-0 z-30 border-b border-line bg-paper/85 backdrop-blur-md">
+        {navigating && (
+          <div role="progressbar" aria-label="Đang mở trang" className="absolute inset-x-0 top-0 h-0.5 overflow-hidden">
+            <div className="h-full w-1/3 animate-pulse bg-accent motion-reduce:animate-none" />
+          </div>
+        )}
         <nav aria-label="Thanh trên cùng" className="mx-auto flex h-16 max-w-6xl items-center gap-2 px-4 sm:gap-6 sm:px-6">
           <Logo />
           <div className="hidden items-center md:flex">{navLinks}</div>

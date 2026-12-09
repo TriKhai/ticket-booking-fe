@@ -204,3 +204,17 @@ nhưng thêm 50–400 kB và là dependency mới (CLAUDE.md: phải hỏi).
   QR luôn trên nền trắng kể cả chế độ tối (máy quét cần tương phản).
 **Đánh đổi:** máy Windows / Linux không có máy quét cầm tay thì chỉ nhập tay được. Nếu thực tế cần, thêm `jsQR` (~45 kB) làm dự phòng.
 
+## D23. Tách code theo trang bằng `lazy` của React Router (2026-12-09, P1)
+
+**Bối cảnh:** gói JS duy nhất 516 kB (gzip 148 kB), Vite cảnh báo. Khách xem sự kiện phải tải cả code admin, soát vé, form sự kiện.
+**Chọn:**
+- `lazy` của data router (dạng object `{ Component }`), không dùng `React.lazy` + `<Suspense>`: router tải file **trước** khi đổi trang,
+  nên trang cũ đứng yên tới khi trang mới sẵn sàng (không nháy khung trống), và lỗi tải file rơi vào `errorElement` như mọi lỗi route.
+- Ranh giới: trang **công khai** trong gói chính (người mới vào thấy ngay); trang cần đăng nhập / theo role tách riêng.
+  Hàm `page(load, name)` kiểm bằng kiểu rằng `name` là export có thật và là component.
+- Route bọc không `path` dưới Layout mang `errorElement` + `hydrateFallbackElement`: lỗi và khung tải hiện **trong** Layout (còn menu).
+  React Router hiện fallback của route gần nhất phía trên route lazy; đặt ở route gốc thì mất cả header.
+- Lỗi tải file → `RouteErrorPage` (vàng, "Tải lại trang"); nhận ra bằng câu lỗi của trình duyệt, chỉ để chọn lời nhắn, không hiện ra.
+**Đánh đổi:** lần đầu vào một trang role tốn thêm 1 request nhỏ (1–7 kB gzip). Gói chính còn 390 kB do React + React Router;
+muốn giảm nữa phải tách thư viện (`manualChunks`) để trình duyệt giữ cache lâu, chưa cần.
+
