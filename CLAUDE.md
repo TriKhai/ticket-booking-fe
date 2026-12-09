@@ -92,6 +92,9 @@ docs/          API.md (hợp đồng với BE), ROADMAP.md (việc cần làm), 
 - **Thanh toán (Mốc 4)**: `POST /bookings/{id}/payment-url` → chuyển trình duyệt sang VNPay → về `/payment/return?vnp_...`. Trang return
   **không** quyết định kết quả: đơn chỉ thành PAID khi IPN tới BE → FE hỏi lại đơn (D21). Local không có IPN thật (cần ngrok);
   test tự ký IPN bằng `VNPAY_HASH_SECRET` (xem `Workspace/dl/anh-fe-f7/test/test-f7b.mjs`).
+- **Vé (Mốc 5)**: vé phát hành ngay khi đơn PAID (trong transaction IPN), 1 vé / người. `GET /tickets/{id}/qr` trả PNG cần token → tải Blob.
+  Soát vé `POST /checkin {eventId, code}`: chủ sự kiện hoặc STAFF được phân công; BE kiểm chữ ký HMAC của `code`. Camera dùng `BarcodeDetector` (D22).
+  BE chạy cần `TICKET_SIGNING_SECRET` trong `.env`. Email (vé, hoàn tiền) xem ở Mailpit http://localhost:8025.
 - API công khai `GET /events` chỉ trả event `PUBLISHED`; chi tiết event DRAFT/CANCELLED → 404. Sắp xếp chỉ nhận `startsAt`, `createdAt`, `title` (khác → 400 `INVALID_PARAMETER`). `size` tối đa 50.
 
 ## Quy trình làm việc (bắt buộc)

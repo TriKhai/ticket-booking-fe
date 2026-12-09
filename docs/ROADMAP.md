@@ -18,7 +18,7 @@ Gọi Claude làm một mục: `/feature F1`.
 | F6 | Trang công khai: danh sách + tìm kiếm event | 2.3 ✅ (BE PR #7) | ✅ Xong (2026-12-08) |
 | F7a | Chọn vé, giữ chỗ, đếm ngược, đơn của tôi, huỷ giữ chỗ | Mốc 3 ✅ (BE PR #12) | ✅ Xong (2026-12-09) |
 | F7b | Thanh toán VNPay, kết quả thanh toán, hoàn tiền khi huỷ sự kiện | Mốc 4 ✅ (BE PR #13) | ✅ Xong (2026-12-09) |
-| F8 | Vé QR của tôi, màn soát vé cho STAFF | **Mốc 5 chưa có** | ⏸ chờ BE |
+| F8 | Vé QR của tôi, màn soát vé cho STAFF | Mốc 5 ✅ (BE PR #14) | ✅ Xong (2026-12-09) |
 | F9 | Đồng bộ API mới: `/venues` phân trang, role STAFF, `active`, 401 có `code` (bị thay phiên / bị khoá) | BE `feature/m2-admin-gaps` | ✅ Xong (2026-12-09) |
 | F10 | Tài khoản: sửa họ tên, đổi mật khẩu, quên / đặt lại mật khẩu | như trên | ✅ Xong (2026-12-09) |
 | F11 | ORGANIZER: lọc danh sách, xoá nháp, sửa / xoá hạng vé, phân công nhân viên | như trên | ✅ Xong (2026-12-09) |
@@ -66,6 +66,21 @@ Tiêu chí chấp nhận (✔ = đã kiểm bằng máy, 👀 = cần bạn ch�
 - [x] Đăng nhập / Đăng ký trong khung tấm vé (`AuthShell`). Trang 404 hình cuống vé.
 - [x] Kiểm bằng ảnh chụp Chrome headless: desktop + điện thoại (390px), sáng + tối, đã đăng nhập (giả lập API), lỗi form.
 - [x] Tôn trọng "giảm chuyển động" của hệ điều hành (`motion-reduce:`), focus bàn phím luôn thấy rõ.
+
+## F8 – Vé điện tử (QR) và soát vé ✅ (2026-12-09)
+
+Nhánh `feature/f8-tickets-checkin` (từ `feature/f7b-payment`). BE: Mốc 5 (PR #14). Quyết định: D22.
+
+- [x] **Vé của tôi** `/tickets` (menu khách + menu tài khoản mọi role): gom theo sự kiện, xếp theo giờ diễn, trạng thái
+      Chưa sử dụng / Đã vào cổng (+ giờ) / Đã huỷ. Nút **Mã QR** → hộp ảnh QR (tải bằng token) + mã chữ có nút sao chép.
+- [x] Trang đơn đã thanh toán có mục **Vé điện tử** (vé của đúng đơn đó).
+- [x] **Soát vé** `/checkin/:eventId` cho ORGANIZER (nút "Soát vé" trên trang sự kiện) và STAFF ("Mở màn hình soát vé").
+      Camera (BarcodeDetector, nếu trình duyệt có) + ô nhập cho máy quét cầm tay. Thẻ kết quả lớn: Mời vào / Vé đã được dùng /
+      Vé của sự kiện khác / Vé không hợp lệ / Vé đã bị huỷ / không được phân công; lỗi mạng → vàng + kiểm tra lại. Bíp + rung. Nhật ký trong trang.
+- [x] Chạy thử Chrome headless với BE `develop` (Mốc 5), vé phát hành qua IPN tự ký: 15/15, sáng + tối + 390px, 0 lỗi console.
+      Camera thử bằng BarcodeDetector + getUserMedia giả (Chrome Linux không có API thật): mỗi QR chỉ gửi 1 lần dù camera thấy liên tục.
+- [ ] Bạn tự thử camera thật 1 lần trên điện thoại Android (Chrome) qua https (vd ngrok tới cổng 5173).
+- [ ] Gói JS vượt 500 kB (516 kB, gzip 148 kB) → Vite cảnh báo. Việc sau: tách code theo trang (`lazy` của React Router) cho các trang theo role.
 
 ## F7b – Thanh toán VNPay ✅ (2026-12-09)
 
@@ -251,4 +266,7 @@ vì BE không có API xoá địa điểm: tạo thật sẽ để rác vĩnh vi
 | B15 | Tách `QUANTITY_EXCEEDS_LIMIT` thành 2 mã: vượt `maxPerOrder` và vượt giới hạn vé / người / sự kiện (vd `USER_TICKET_LIMIT_EXCEEDED`) | FE rẽ nhánh theo `code` (quy ước), một mã cho 2 nghĩa thì không hiện đúng hướng dẫn được | ⬜ |
 | B17 | `BookingResponse` thêm `paidAt` và lý do hoàn tiền (`refundReason`: `EVENT_CANCELLED`, `SOLD_OUT_AFTER_EXPIRY`...). BE đã có lý do trong sự kiện `BookingRefunded` nhưng không trả ra API | Đơn REFUNDED chỉ giải thích chung chung "do sự kiện bị huỷ hoặc vé đã hết" | ⬜ |
 | B18 | `GET /payments/vnpay/return` trả thêm `bookingId` (UUID) thay vì chỉ `bookingRef` (hex 32 ký tự) | FE phải tự đổi ngược định dạng `TxnRef` (`refToBookingId`): BE đổi cách sinh mã là FE gãy | ⬜ |
+| B19 | `GET /bookings/{id}/tickets` (vé của một đơn) | Trang đơn phải tải MỌI vé của tôi rồi lọc theo `bookingId` | ⬜ |
+| B20 | Lỗi `ALREADY_CHECKED_IN` trả `checkedInAt` thành field riêng trong ProblemDetail (hiện chỉ nằm trong câu `detail`, dạng ISO thô) | Màn soát vé chỉ nói "đã dùng"; giờ vào cổng chỉ biết nếu chính máy đó soát | ⬜ |
+| B21 | Thống kê soát vé theo sự kiện (`GET /organizer/events/{id}/checkin-stats`: đã vào / tổng vé, theo hạng) | Nhật ký soát vé chỉ tính trên một máy, mất khi tải lại | ⬜ |
 | B16 | ORGANIZER xem đơn của sự kiện mình (`GET /organizer/events/{id}/bookings`, phân trang, lọc trạng thái) | Ban tổ chức chỉ thấy con số "đã bán", không biết ai giữ / mua; cần cho F8 (soát vé) và đối soát | ⬜ để sau |

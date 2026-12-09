@@ -308,3 +308,27 @@ export type VnpayReturnResponse = {
   bookingRef: string | null
   responseCode: string | null
 }
+
+// ---------- Vé & soát vé (ticket/, Mốc 5 – F8) ----------
+/** TicketStatus.java. VOIDED: đơn bị hoàn tiền (vd sự kiện huỷ) → vé chưa dùng bị huỷ, quét sẽ bị từ chối. */
+export type TicketStatus = 'ISSUED' | 'CHECKED_IN' | 'VOIDED'
+
+/** ticket/dto/TicketResponse.java. 1 vé = 1 người vào cổng (đơn 3 vé → 3 dòng). Phát hành ngay khi đơn PAID. */
+export type TicketResponse = {
+  id: Uuid
+  bookingId: Uuid
+  eventId: Uuid
+  eventTitle: string
+  startsAt: IsoInstant
+  ticketTypeName: string
+  /** Chuỗi in trong QR (~45 ký tự, có chữ ký HMAC). Nhập tay được ở cổng khi máy không quét được. */
+  code: string
+  status: TicketStatus
+  checkedInAt: IsoInstant | null
+}
+
+/** ticket/dto/CheckinRequest.java – eventId: cổng đang soát cho sự kiện nào; code ≤ 64 ký tự. */
+export type CheckinRequest = { eventId: Uuid; code: string }
+
+/** ticket/dto/CheckinResponse.java – chỉ trả khi soát THÀNH CÔNG. */
+export type CheckinResponse = { ticketId: Uuid; ticketTypeName: string; checkedInAt: IsoInstant }

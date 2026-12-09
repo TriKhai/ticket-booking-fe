@@ -185,3 +185,22 @@ và IPN có thể tới **trước hoặc sau** lúc khách quay về.
   Lỗi thật test bắt được: để `booking.reload` (hàm mới mỗi render) trong deps + trang render mỗi giây (đồng hồ) → `setTimeout(2s)` bị huỷ trước khi chạy, trang không bao giờ tự cập nhật.
 **Đánh đổi:** tối đa 15 request / 30 giây cho một khách đang chờ. Cách gọn hơn là BE đẩy (SSE / WebSocket), chưa cần ở quy mô này.
 
+## D22. Soát vé: camera bằng BarcodeDetector có sẵn của trình duyệt, không thêm thư viện (2026-12-09, F8)
+
+**Bối cảnh:** cần đọc QR từ camera ở cổng. Thư viện (`html5-qrcode`, `@zxing/browser`, `jsQR`) chạy được mọi nơi
+nhưng thêm 50–400 kB và là dependency mới (CLAUDE.md: phải hỏi).
+**Chọn:**
+- Camera: `BarcodeDetector` (API của trình duyệt) + `getUserMedia`. Có trên Chrome / Edge Android, macOS, ChromeOS, Safari iOS 17+;
+  **không** có trên Chrome Windows / Linux, và cần https hoặc localhost. Không có thì trang nói rõ, không ẩn đi.
+- Luôn có ô **nhập mã**: máy quét cầm tay (USB / Bluetooth) gõ mã như bàn phím + Enter, nên quầy dùng máy tính vẫn soát được.
+  Ô giữ focus sau mỗi lần quét, xoá sau khi gửi.
+- Camera thấy cùng một QR liên tục khi khách còn giơ máy → chỉ gửi **lần đầu**, tới khi thấy mã khác
+  (nếu không, lần quét thứ 2 trả "đã dùng" và che mất thẻ xanh "Mời vào"). Đang gửi thì bỏ qua mã mới.
+- FE chỉ lọc mã chắc chắn sai (không đúng dạng `xxx.yyy` hoặc dài quá 64) để khỏi gọi BE; còn lại BE quyết định hết.
+- Kết quả: thẻ lớn xanh "Mời vào" / đỏ "Không cho vào" + tên lý do + bíp (Web Audio) + rung, kèm "Lượt #n" để 2 vé hợp lệ liên tiếp
+  vẫn phân biệt được. Lỗi mạng → vàng "chưa biết vé hợp lệ hay không" + "Kiểm tra lại vé này" (không bao giờ hiện như "Mời vào").
+- Nhật ký + số đã cho vào chỉ lưu trong trang (mất khi tải lại): BE chưa có thống kê soát vé (Cần BE B21).
+- Ảnh QR (`GET /tickets/{id}/qr`) cần token nên không đặt thẳng vào `<img src>`: tải Blob → `URL.createObjectURL`, thu hồi khi đóng hộp.
+  QR luôn trên nền trắng kể cả chế độ tối (máy quét cần tương phản).
+**Đánh đổi:** máy Windows / Linux không có máy quét cầm tay thì chỉ nhập tay được. Nếu thực tế cần, thêm `jsQR` (~45 kB) làm dự phòng.
+

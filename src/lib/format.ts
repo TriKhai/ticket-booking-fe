@@ -63,3 +63,7 @@ export function dateParts(value: string | Date) {
 /** Giá vé: 0 → "Miễn phí", null → "Chưa có giá". */
 export const formatPrice = (value: number | null) =>
   value === null ? 'Chưa có giá' : value === 0 ? 'Miễn phí' : formatMoney(value)
+
+const timeFormat = new Intl.DateTimeFormat('vi-VN', { timeZone: TIME_ZONE, hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' })
+/** Giờ:phút:giây theo giờ VN, vd "20:05:09" (nhật ký soát vé). */
+export const formatTime = (value: string | Date | number) => timeFormat.format(new Date(value))

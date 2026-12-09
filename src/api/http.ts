@@ -40,10 +40,12 @@ export type SendOptions = {
   body?: unknown
   signal?: AbortSignal
   headers?: Record<string, string>
+  /** 'blob': đọc body thành Blob (vd ảnh QR PNG) thay vì JSON. Lỗi vẫn đọc ProblemDetail JSON như thường. */
+  responseType?: 'json' | 'blob'
 }
 
 export async function send<T>(path: string, options: SendOptions = {}): Promise<T> {
-  const { method = 'GET', body, signal, headers: extraHeaders } = options
+  const { method = 'GET', body, signal, headers: extraHeaders, responseType = 'json' } = options
 
   const headers: Record<string, string> = { Accept: 'application/json', ...extraHeaders }
   if (body !== undefined) headers['Content-Type'] = 'application/json'
@@ -62,6 +64,7 @@ export async function send<T>(path: string, options: SendOptions = {}): Promise<
   }
 
   if (response.status === 204) return undefined as T
+  if (response.ok && responseType === 'blob') return (await response.blob()) as T
 
   // Lỗi từ BE thường là ProblemDetail (JSON). Body rỗng/không phải JSON thì data = null, ví dụ:
   // proxy không tới được BE (502), hoặc JWT hết hạn (401 do Spring Security trả, không có body).

@@ -1,4 +1,4 @@
-import type { BookingStatus, EventStatus, Role } from '../api/types'
+import type { BookingStatus, EventStatus, Role, TicketStatus } from '../api/types'
 
 /** Tên hiển thị của role. Dùng chung cho menu tài khoản, trang quản trị (F5)... */
 export const ROLE_LABEL: Record<Role, string> = {
@@ -22,4 +22,11 @@ export const BOOKING_STATUS_LABEL: Record<BookingStatus, string> = {
   EXPIRED: 'Hết hạn',
   CANCELLED: 'Đã huỷ',
   REFUNDED: 'Đã hoàn tiền',
+}
+
+/** Tên hiển thị trạng thái vé (TicketStatus.java). */
+export const TICKET_STATUS_LABEL: Record<TicketStatus, string> = {
+  ISSUED: 'Chưa sử dụng',
+  CHECKED_IN: 'Đã vào cổng',
+  VOIDED: 'Đã huỷ',
 }

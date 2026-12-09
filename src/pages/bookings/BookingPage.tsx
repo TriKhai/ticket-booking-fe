@@ -17,6 +17,8 @@ import { useNow } from '../../lib/useNow'
 import { countdownSpoken, displayStatus, formatCountdown, remainingMs, shortId } from './bookingRules'
 import { fetchEventInfo, UNKNOWN_EVENT } from './eventInfo'
 import { usePay, type PayError } from './usePay'
+import { ticketsApi } from '../../api/tickets'
+import { TicketList } from '../tickets/TicketList'
 
 /** /bookings/:id – một đơn: đếm ngược giữ chỗ, thanh toán VNPay (F7b), danh sách vé, huỷ giữ chỗ (F7a). */
 export function BookingPage() {
@@ -124,9 +126,12 @@ function BookingView({ booking, onChanged }: { booking: BookingResponse; onChang
         />
       )}
       {status === 'PAID' && (
-        <Notice tone="success" className="mt-6">
-          Đơn đã thanh toán. Vé điện tử (mã QR để soát vé) sẽ hiện ở đây khi hệ thống phát hành vé hoàn tất.
-        </Notice>
+        <>
+          <Notice tone="success" className="mt-6">
+            Đơn đã thanh toán. Vé điện tử ở bên dưới, đưa mã QR cho nhân viên quét ở cổng.
+          </Notice>
+          <BookingTickets bookingId={booking.id} />
+        </>
       )}
       {status === 'REFUNDED' && (
         <Notice tone="warning" className="mt-6">
@@ -221,6 +226,28 @@ function HoldCard({ ms, expiresAt, paying, onPay, onCancel }: HoldCardProps) {
       <p className="mt-4 text-sm text-muted">
         Bạn sẽ được chuyển sang trang VNPay. Link thanh toán hết hạn cùng lúc với thời gian giữ chỗ.
       </p>
+    </section>
+  )
+}
+
+/** Vé của đơn: BE chưa có API theo đơn (Cần BE B19) → lấy mọi vé của tôi rồi lọc. */
+function BookingTickets({ bookingId }: { bookingId: string }) {
+  const tickets = useApi(`booking-tickets:${bookingId}`, async (signal) =>
+    (await ticketsApi.mineAll(signal)).filter((t) => t.bookingId === bookingId),
+  )
+  return (
+    <section aria-labelledby="tickets-title" className="mt-6 overflow-hidden rounded-2xl bg-surface ring-1 ring-line">
+      <h2 id="tickets-title" className="border-b-2 border-dashed border-line px-5 py-4 text-lg font-extrabold tracking-tight">
+        Vé điện tử
+      </h2>
+      {tickets.status === 'loading' && <Skeleton className="m-5 h-16" />}
+      {tickets.status === 'error' && <ErrorBox error={tickets.error} onRetry={tickets.reload} className="m-5" />}
+      {tickets.status === 'success' &&
+        (tickets.data.length === 0 ? (
+          <p className="px-5 py-4 text-sm text-muted">Vé đang được phát hành, tải lại trang sau ít giây.</p>
+        ) : (
+          <TicketList tickets={tickets.data} />
+        ))}
     </section>
   )
 }

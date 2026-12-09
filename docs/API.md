@@ -174,6 +174,20 @@ Ghi chú:
 - Huỷ sự kiện (organizer / admin): đơn PAID → REFUNDED, đơn HELD → CANCELLED + nhả vé.
 - Chạy local không có IPN thật (VNPay không gọi được localhost) → dùng ngrok (BE `task4.md` Phần 4.3) hoặc test tự ký IPN.
 
+### Vé & soát vé (`ticket/TicketController`) – BE Mốc 5, FE F8
+| Method | Path | Trả về | Lỗi |
+|---|---|---|---|
+| GET | `/tickets/me?page&size` | `PageResponse<TicketResponse>` – vé của tôi, xếp theo giờ diễn (sớm trước) | |
+| GET | `/tickets/{id}/qr` | ảnh **PNG** 300×300 của `code` (cần token → FE tải Blob, `URL.createObjectURL`) | 404 nếu không phải vé của mình |
+| POST | `/checkin` (ORGANIZER chủ sự kiện / STAFF được phân công) | `CheckinRequest {eventId, code}` → `CheckinResponse {ticketId, ticketTypeName, checkedInAt}` | 403 `FORBIDDEN`, 400 `INVALID_TICKET`, 409 `TICKET_WRONG_EVENT` / `ALREADY_CHECKED_IN` / `TICKET_VOIDED` |
+
+Ghi chú:
+- `TicketResponse {id, bookingId, eventId, eventTitle, startsAt, ticketTypeName, code, status, checkedInAt}`; `status`: `ISSUED` / `CHECKED_IN` / `VOIDED`.
+- Vé phát hành **trong cùng transaction IPN** khi đơn thành PAID (1 vé / 1 người: đơn 3 vé → 3 vé). Đơn REFUNDED → vé chưa dùng thành VOIDED.
+- `code` = `base64url(16 byte id) + "." + base64url(16 byte HMAC-SHA256)` (45 ký tự). BE kiểm chữ ký trước khi đụng DB; sửa 1 ký tự → `INVALID_TICKET`.
+- Soát vé là `UPDATE ... WHERE status = 'ISSUED'`: 2 cổng quét cùng vé cùng lúc thì chỉ 1 bên được.
+- BE gửi email (outbox) khi phát hành vé và khi hoàn tiền: xem Mailpit http://localhost:8025 khi chạy local.
+
 ## 3. Bảng mã lỗi (`common/error/ErrorCode.java`)
 
 | code | HTTP | Ý nghĩa |
@@ -205,6 +219,10 @@ Ghi chú:
 | `IDEMPOTENCY_KEY_REUSED` | 422 | Cùng `Idempotency-Key` nhưng nội dung đơn khác |
 | `BOOKING_NOT_CANCELLABLE` | 409 | Huỷ đơn không còn HELD |
 | `BOOKING_NOT_PAYABLE` | 409 | Xin link thanh toán khi đơn không còn HELD hoặc đã quá giờ |
+| `INVALID_TICKET` | 400 | Mã vé sai / bị sửa / không tồn tại |
+| `TICKET_WRONG_EVENT` | 409 | Vé thật nhưng của sự kiện khác |
+| `ALREADY_CHECKED_IN` | 409 | Vé đã soát (BE có ghi giờ trong `detail` nhưng dạng ISO thô, FE không hiện – B20) |
+| `TICKET_VOIDED` | 409 | Vé đã bị huỷ (đơn được hoàn tiền) |
 | `INTERNAL_ERROR` | 500 | Lỗi không lường trước |
 
 401 tầng xác thực: `TOKEN_EXPIRED`, `SESSION_REVOKED`, `ACCOUNT_DISABLED`, `INVALID_TOKEN`, `UNAUTHENTICATED` (bảng ở mục 1).

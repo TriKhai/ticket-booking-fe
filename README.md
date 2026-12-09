@@ -11,7 +11,7 @@ Giao diện web (React) cho hệ thống đặt vé sự kiện. Backend Spring 
 | **Khách** (chưa đăng nhập) | Mọi người | Xem, tìm và lọc sự kiện; xem chi tiết; đăng ký, đăng nhập, quên mật khẩu |
 | **Khách hàng** (`CUSTOMER`) | Tài khoản mới đăng ký | Mọi thứ của Khách + trang tài khoản (sửa tên, đổi mật khẩu) |
 | **Nhà tổ chức** (`ORGANIZER`) | Do Admin cấp | Mọi thứ của Khách hàng + tạo và quản lý sự kiện của mình, phân công nhân viên |
-| **Nhân viên** (`STAFF`) | Do Admin cấp | Mọi thứ của Khách hàng + xem các sự kiện được phân công soát vé |
+| **Nhân viên** (`STAFF`) | Do Admin cấp | Mọi thứ của Khách hàng + soát vé các sự kiện được phân công |
 | **Quản trị viên** (`ADMIN`) | Tạo sẵn trong DB | Mọi thứ của Khách hàng + tổng quan, người dùng, mọi sự kiện, địa điểm, thể loại |
 
 ### Khách (chưa đăng nhập)
@@ -64,6 +64,8 @@ Giao diện web (React) cho hệ thống đặt vé sự kiện. Backend Spring 
 - **Thanh toán VNPay:** nút "Thanh toán" trên đơn đang giữ chuyển sang VNPay. Quay về trang `/payment/return`: thành công / thất bại có lý do
   (thanh toán lại được khi còn giữ chỗ) / đang chờ VNPay xác nhận (trang tự cập nhật). Đơn đã thanh toán khách không tự huỷ được;
   sự kiện bị huỷ thì đơn tự chuyển "Đã hoàn tiền".
+- **Vé của tôi** `/tickets`: vé điện tử gom theo sự kiện, bấm **Mã QR** để đưa nhân viên quét (kèm mã chữ để nhập tay).
+  Vé đã vào cổng hiện giờ vào; sự kiện bị huỷ thì vé thành "Đã huỷ". Trang đơn đã thanh toán cũng có danh sách vé của đơn.
 
 ### Nhà tổ chức (`ORGANIZER`)
 
@@ -91,7 +93,11 @@ Giao diện web (React) cho hệ thống đặt vé sự kiện. Backend Spring 
 ### Nhân viên (`STAFF`)
 
 - **Sự kiện được giao** `/staff/events`: chia "Sắp diễn ra" và "Đã qua hoặc đã huỷ".
-- **Chi tiết** `/staff/events/:id`: địa điểm, giờ, hạng vé. Soát vé bằng mã QR sẽ có khi BE xong phần vé.
+- **Chi tiết** `/staff/events/:id`: địa điểm, giờ, hạng vé, nút **Mở màn hình soát vé**.
+- **Soát vé** `/checkin/:eventId` (Nhà tổ chức cũng vào được từ trang sự kiện của mình):
+  - Quét bằng camera điện thoại (Chrome / Edge Android, Safari iOS 17+, trang mở bằng https), hoặc máy quét cầm tay / nhập mã.
+  - Kết quả hiện to: **Mời vào** (xanh) hoặc **Không cho vào** (đỏ) kèm lý do: vé đã dùng, vé của sự kiện khác, vé giả / bị sửa, vé đã huỷ. Có tiếng bíp.
+  - Nhật ký các lượt quét và số người đã cho vào (tính trên máy đó).
 
 ### Quản trị viên (`ADMIN`)
 
@@ -109,12 +115,6 @@ Menu chính có một mục **Quản trị**; bên trong là các tab:
 - **Địa điểm** `/admin/venues`: thêm, sửa, **ẩn / dùng lại**, xoá địa điểm nhập nhầm (đã có sự kiện thì chỉ ẩn được). Lọc Tất cả / Đang dùng / Đã ẩn.
 - **Thể loại** `/admin/categories`: thêm (mã in hoa cố định + tên), đổi tên, ẩn / dùng lại.
 - Admin **không** vào được trang của Nhà tổ chức: BE không cho ADMIN quyền của ORGANIZER.
-
-### Chưa có (đang chờ BE)
-
-| Chức năng | Chờ gì |
-|---|---|
-| Vé QR của tôi, màn soát vé cho Nhân viên | BE Mốc 5 (F8) |
 
 Danh sách đầy đủ kèm tiêu chí chấp nhận: [`docs/ROADMAP.md`](docs/ROADMAP.md).
 

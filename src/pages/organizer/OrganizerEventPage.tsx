@@ -9,7 +9,7 @@ import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { ErrorBox } from '../../components/ErrorBox'
 import { FormField } from '../../components/FormField'
 import { Notice } from '../../components/Notice'
-import { CategoryIcon, IconExternal, IconPencil, IconPlus } from '../../components/icons'
+import { CategoryIcon, IconExternal, IconPencil, IconPlus, IconScan } from '../../components/icons'
 import { StatusBadge } from '../../components/StatusBadge'
 import { Button } from '../../components/ui/Button'
 import { buttonClass } from '../../components/ui/buttonClass'
@@ -128,6 +128,12 @@ function EventManager({ event, notice, onDone, onFailed }: ManagerProps) {
             <Link to={`/events/${event.id}`} className={buttonClass({ variant: 'ghost', size: 'sm' })}>
               <IconExternal className="size-4" />
               Trang công khai
+            </Link>
+          )}
+          {event.status === 'PUBLISHED' && (
+            <Link to={`/checkin/${event.id}`} className={buttonClass({ variant: 'secondary', size: 'sm' })}>
+              <IconScan className="size-4" />
+              Soát vé
             </Link>
           )}
           {editable && (

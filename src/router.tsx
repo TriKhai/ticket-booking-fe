@@ -11,6 +11,8 @@ import { LoginPage } from './pages/LoginPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { BookingPage } from './pages/bookings/BookingPage'
 import { MyBookingsPage } from './pages/bookings/MyBookingsPage'
+import { CheckinPage } from './pages/checkin/CheckinPage'
+import { MyTicketsPage } from './pages/tickets/MyTicketsPage'
 import { PaymentReturnPage } from './pages/bookings/PaymentReturnPage'
 import { AdminEventPage, AdminEventsPage } from './pages/admin/AdminEventsPage'
 import { AdminLayout } from './pages/admin/AdminLayout'
@@ -53,6 +55,7 @@ export const router = createBrowserRouter([
           // Đặt vé: BE cho mọi role đã đăng nhập (F7a)
           { path: 'bookings', element: <MyBookingsPage /> },
           { path: 'bookings/:id', element: <BookingPage /> },
+          { path: 'tickets', element: <MyTicketsPage /> },
           // VNPay đưa trình duyệt về đây (BE: app.payment.vnpay.return-url). Cần đăng nhập để xem đơn (F7b)
           { path: 'payment/return', element: <PaymentReturnPage /> },
         ],
@@ -72,6 +75,11 @@ export const router = createBrowserRouter([
           { path: 'staff/events', element: <StaffEventsPage /> },
           { path: 'staff/events/:id', element: <StaffEventPage /> },
         ],
+      },
+      {
+        // Soát vé: chủ sự kiện hoặc nhân viên được phân công (BE kiểm từng sự kiện).
+        element: <RequireRole roles={['ORGANIZER', 'STAFF']} />,
+        children: [{ path: 'checkin/:eventId', element: <CheckinPage /> }],
       },
       {
         element: <RequireRole roles={['ADMIN']} />,

@@ -1,5 +1,5 @@
 import { request } from './client'
-import { toQuery, triState } from './query'
+import { fetchAllPages, MAX_PAGE_SIZE, toQuery, triState } from './query'
 import type {
   ActiveRequest,
   CategoryCreateRequest,
@@ -12,9 +12,6 @@ import type {
 } from './types'
 
 /** BE giới hạn size tối đa 50 (spring.data.web.pageable.max-page-size). */
-const MAX_PAGE_SIZE = 50
-/** Chặn trên để không lặp vô hạn nếu BE trả totalPages sai: 20 trang × 50 = 1000 địa điểm. */
-const MAX_PAGES = 20
 
 /**
  * API danh mục (BE: event/CatalogController). GET /venues, /categories là công khai; /admin/** cần ADMIN.
@@ -63,13 +60,3 @@ export const catalogApi = {
     request<CategoryResponse>(`/admin/categories/${id}/active`, { method: 'PUT', body }),
 }
 
-/** Lấy lần lượt từng trang rồi gộp, dừng khi hết trang (hoặc chạm MAX_PAGES). */
-async function fetchAllPages<T>(fetchPage: (page: number) => Promise<PageResponse<T>>): Promise<T[]> {
-  const all: T[] = []
-  for (let page = 0; page < MAX_PAGES; page++) {
-    const result = await fetchPage(page)
-    all.push(...result.content)
-    if (page + 1 >= result.totalPages) break
-  }
-  return all
-}

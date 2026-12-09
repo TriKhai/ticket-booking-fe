@@ -23,6 +23,7 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/events', label: 'Sự kiện' },
   // Role khác cũng đặt được vé (BE cho phép); họ vào "Đơn của tôi" qua menu tài khoản để thanh menu đỡ chật.
   { to: '/bookings', label: 'Đơn của tôi', roles: ['CUSTOMER'] },
+  { to: '/tickets', label: 'Vé của tôi', roles: ['CUSTOMER'] },
   { to: '/organizer/events', label: 'Sự kiện của tôi', roles: ['ORGANIZER'] },
   { to: '/staff/events', label: 'Sự kiện được giao', roles: ['STAFF'] },
   // Các trang quản trị gom dưới một mục; thanh tab con nằm trong AdminLayout (D18).

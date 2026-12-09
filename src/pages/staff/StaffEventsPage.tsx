@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router'
 import { staffApi } from '../../api/staff'
 import type { OrganizerEventSummary } from '../../api/types'
 import { ErrorBox } from '../../components/ErrorBox'
-import { Notice } from '../../components/Notice'
+import { IconScan } from '../../components/icons'
 import { Section } from '../../components/Section'
 import { StatusBadge } from '../../components/StatusBadge'
 import { buttonClass } from '../../components/ui/buttonClass'
@@ -112,9 +112,12 @@ export function StaffEventPage() {
         <StatusBadge status={e.status} />
         <h1 className="mt-3 text-3xl font-extrabold tracking-tight text-balance sm:text-4xl">{e.title}</h1>
       </div>
-      <Notice tone="warning" className="mt-6">
-        Chức năng soát vé (quét mã QR) sẽ có khi hệ thống đặt vé hoàn tất.
-      </Notice>
+      {e.status === 'PUBLISHED' && (
+        <Link to={`/checkin/${e.id}`} className={`${buttonClass()} mt-6`}>
+          <IconScan className="size-4" />
+          Mở màn hình soát vé
+        </Link>
+      )}
       <div className="mt-6 space-y-6">
         <Section title="Thông tin">
           <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-[9rem_1fr]">

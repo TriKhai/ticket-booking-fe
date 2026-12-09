@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import type { UserResponse } from '../api/types'
 import { ROLE_LABEL } from '../lib/labels'
-import { IconCheck, IconChevronDown, IconCopy, IconLogOut, IconTicket, IconUser } from './icons'
+import { IconCheck, IconChevronDown, IconCopy, IconLogOut, IconQr, IconTicket, IconUser } from './icons'
 
 /** Tên Việt gọi theo chữ cuối: "Nguyễn Văn An" → "A". */
 function initialOf(fullName: string) {
@@ -89,6 +89,14 @@ export function UserMenu({ user, onLogout }: Props) {
             >
               <IconTicket className="size-4 text-muted" />
               Đơn của tôi
+            </Link>
+            <Link
+              to="/tickets"
+              onClick={() => setOpen(false)}
+              className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm text-ink hover:bg-sunken"
+            >
+              <IconQr className="size-4 text-muted" />
+              Vé của tôi
             </Link>
             <button
               type="button"
