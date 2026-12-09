@@ -137,7 +137,7 @@ function EventManager({ event, notice, onDone, onFailed }: ManagerProps) {
             </Link>
           )}
           {canDeleteDraft(event) && (
-            <Button variant="ghost" size="sm" onClick={() => setDialog('delete')}>
+            <Button variant="secondary" size="sm" onClick={() => setDialog('delete')}>
               Xoá nháp
             </Button>
           )}

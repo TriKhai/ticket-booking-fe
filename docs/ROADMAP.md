@@ -70,7 +70,7 @@ Tiêu chí chấp nhận (✔ = đã kiểm bằng máy, 👀 = cần bạn ch�
 
 19/19 đạt; chạy lại F3 (7/7) và F4 (26/26) không hỏng gì:
 - [x] `/organizer/events?q=&status=`: ô tìm theo tên + nút lọc trạng thái, nằm trên URL; không khớp → "Xoá bộ lọc".
-- [x] Nháp có "Xoá nháp" (xác nhận, xoá hẳn, về danh sách kèm thông báo xanh); đã công bố thì vẫn là "Huỷ sự kiện".
+- [x] Nháp có "Xoá nháp" (xác nhận, xoá hẳn, về danh sách kèm thông báo xanh); đã công bố thì vẫn là "Huỷ sự kiện". Nút "Xoá nháp" là nút viền (secondary), không dùng ghost: ghost trông như chữ thường, người dùng không nhận ra là nút.
 - [x] Hạng vé: "Sửa" (tên, giá, tối đa mỗi đơn; số lượng vẫn đổi riêng), "Xoá" (khoá kèm lý do khi đã có người đặt,
       hoặc là hạng cuối của sự kiện đã công bố). Luật chép từ BE vào `eventRules.ts`.
 - [x] Khối "Nhân viên soát vé": tìm STAFF theo tên / email (gõ tới đâu tìm tới đó, chờ 300 ms), thêm / bỏ;
