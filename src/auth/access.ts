@@ -23,8 +23,8 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/events', label: 'Sự kiện' },
   { to: '/organizer/events', label: 'Sự kiện của tôi', roles: ['ORGANIZER'] },
   { to: '/staff/events', label: 'Sự kiện được giao', roles: ['STAFF'] },
-  { to: '/admin/venues', label: 'Địa điểm', roles: ['ADMIN'] },
-  { to: '/admin/users', label: 'Người dùng', roles: ['ADMIN'] },
+  // Các trang quản trị gom dưới một mục; thanh tab con nằm trong AdminLayout (D18).
+  { to: '/admin', label: 'Quản trị', roles: ['ADMIN'] },
 ]
 
 export function canSee(item: NavItem, role: Role | undefined) {

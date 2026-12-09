@@ -140,3 +140,18 @@ nằm trong lịch sử trình duyệt, lọt vào ảnh chụp màn hình, và 
 để thay URL thành `/reset-password` (không thêm mục lịch sử). Đặt xong thì nếu máy đang đăng nhập cũng đăng xuất luôn, vì BE vừa thu hồi mọi phiên.
 **Đánh đổi:** F5 sau khi mở link là mất token, phải bấm lại link trong mail (link vẫn dùng được nếu chưa đặt mật khẩu).
 
+## D18. Trang quản trị: một mục menu + tab con trong `AdminLayout` (2026-12-09, F13)
+
+**Bối cảnh:** F13 có 5 trang cho ADMIN. Thêm cả 5 lên menu chính thì header chật (màn hẹp phải xuống 2–3 hàng) và lẫn với "Sự kiện" công khai.
+**Chọn:** `NAV_ITEMS` chỉ có `/admin` "Quản trị" (không `end`, nên sáng ở mọi trang `/admin/**`). Route `admin` có element `AdminLayout`
+(thanh tab `NavLink` + `<Outlet />`), các trang là route con. Tab "Tổng quan" có `end` để không sáng ở `/admin/users`.
+**Đánh đổi:** tới trang Người dùng cần 2 lần bấm thay vì 1. Đổi lại header gọn và mọi trang quản trị cùng một khung.
+Danh sách quản trị (người dùng, sự kiện) giữ bộ lọc trên URL như D11, dùng chung hook `useUrlFilters`.
+
+## D19. Tham số boolean 3 trạng thái gửi dạng chuỗi (`triState`) (2026-12-09, F13)
+
+**Bối cảnh:** `toQuery` bỏ qua `false` (để `onlyAvailable=false` khỏi lên URL). Nhưng `enabled` / `active` có 3 nghĩa:
+`true`, `false`, và không lọc. Lọc "Đã khoá" gửi `enabled: false` → bị bỏ → BE trả mọi tài khoản. Lỗi này chỉ lộ ra khi chạy thử.
+**Chọn:** `triState(value)` trong `api/query.ts`: `undefined` → không gửi, `true`/`false` → chuỗi `"true"`/`"false"` (luôn gửi).
+Hàm API nào có tham số kiểu này thì tự đổi trước khi gọi `toQuery` (`adminApi.searchUsers`, `catalogApi.adminSearchVenues`).
+**Đánh đổi:** giữ nguyên hành vi cũ của `toQuery` cho các trang đang chạy đúng, thay vì đổi chung và phải kiểm lại cả trang tìm kiếm công khai.

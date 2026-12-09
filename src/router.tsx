@@ -9,6 +9,10 @@ import { ForgotPasswordPage } from './pages/ForgotPasswordPage'
 import { HomePage } from './pages/HomePage'
 import { LoginPage } from './pages/LoginPage'
 import { NotFoundPage } from './pages/NotFoundPage'
+import { AdminEventPage, AdminEventsPage } from './pages/admin/AdminEventsPage'
+import { AdminLayout } from './pages/admin/AdminLayout'
+import { AdminOverviewPage } from './pages/admin/AdminOverviewPage'
+import { CategoriesPage } from './pages/admin/CategoriesPage'
 import { UsersPage } from './pages/admin/UsersPage'
 import { VenuesPage } from './pages/admin/VenuesPage'
 import { CreateEventPage, EditEventPage } from './pages/organizer/EventFormPage'
@@ -62,8 +66,18 @@ export const router = createBrowserRouter([
       {
         element: <RequireRole roles={['ADMIN']} />,
         children: [
-          { path: 'admin/venues', element: <VenuesPage /> },
-          { path: 'admin/users', element: <UsersPage /> },
+          {
+            path: 'admin',
+            element: <AdminLayout />,
+            children: [
+              { index: true, element: <AdminOverviewPage /> },
+              { path: 'users', element: <UsersPage /> },
+              { path: 'events', element: <AdminEventsPage /> },
+              { path: 'events/:id', element: <AdminEventPage /> },
+              { path: 'venues', element: <VenuesPage /> },
+              { path: 'categories', element: <CategoriesPage /> },
+            ],
+          },
         ],
       },
       { path: '*', element: <NotFoundPage /> },

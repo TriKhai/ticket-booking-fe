@@ -1,151 +1,249 @@
-import { useState, type FormEvent } from 'react'
+import { useState } from 'react'
 import { adminApi } from '../../api/admin'
 import { toApiError, type ApiError } from '../../api/client'
-import type { Role, UserResponse } from '../../api/types'
+import type { AdminUserResponse, Role } from '../../api/types'
+import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { ErrorBox } from '../../components/ErrorBox'
-import { FormField } from '../../components/FormField'
+import { FilterChips } from '../../components/FilterChips'
+import { IconLock, IconUnlock } from '../../components/icons'
 import { Notice } from '../../components/Notice'
+import { Pagination } from '../../components/Pagination'
+import { SearchBox } from '../../components/SearchBox'
 import { Button } from '../../components/ui/Button'
-import { validateUserId } from '../../lib/adminValidation'
-import { formatDateTime } from '../../lib/format'
+import { fieldClass } from '../../components/ui/fieldClass'
+import { Skeleton } from '../../components/ui/Skeleton'
+import { formatDate, formatNumber } from '../../lib/format'
 import { ROLE_LABEL } from '../../lib/labels'
+import { useApi } from '../../lib/useApi'
+import { useUrlFilters } from '../../lib/useUrlFilters'
 
-/** Role admin được cấp qua API. ADMIN không có ở đây: BE từ chối (ROLE_NOT_ASSIGNABLE). */
-const ASSIGNABLE: { role: Exclude<Role, 'ADMIN'>; description: string }[] = [
-  { role: 'CUSTOMER', description: 'Xem và đặt vé.' },
-  { role: 'ORGANIZER', description: 'Tạo, công bố và quản lý sự kiện của mình.' },
+const PAGE_SIZE = 20
+const ROLES: Role[] = ['CUSTOMER', 'ORGANIZER', 'STAFF', 'ADMIN']
+/** Vai trò cấp được qua API. ADMIN không có: BE từ chối (ROLE_NOT_ASSIGNABLE). */
+const ASSIGNABLE: Role[] = ['CUSTOMER', 'ORGANIZER', 'STAFF']
+
+const ROLE_OPTIONS = [{ value: '' as const, label: 'Mọi vai trò' }, ...ROLES.map((r) => ({ value: r, label: ROLE_LABEL[r] }))]
+const STATE_OPTIONS = [
+  { value: '' as const, label: 'Mọi trạng thái' },
+  { value: 'true' as const, label: 'Đang hoạt động' },
+  { value: 'false' as const, label: 'Đã khoá' },
 ]
 
-type Changed = UserResponse & { at: number }
+/** Điều người dùng đang muốn làm, chờ xác nhận trong hộp thoại. */
+type Pending = { user: AdminUserResponse } & ({ kind: 'role'; role: Role } | { kind: 'lock' } | { kind: 'unlock' })
 
-/** /admin/users – đổi vai trò user theo mã tài khoản (F5). */
+/** /admin/users (F13): tìm, lọc theo vai trò / trạng thái, đổi vai trò, khoá / mở khoá. Bộ lọc nằm trên URL. */
 export function UsersPage() {
-  const [userId, setUserId] = useState('')
-  const [role, setRole] = useState<Exclude<Role, 'ADMIN'>>('ORGANIZER')
-  const [idError, setIdError] = useState<string | null>(null)
-  const [error, setError] = useState<ApiError | null>(null)
-  const [saving, setSaving] = useState(false)
-  // Lịch sử trong phiên này (BE chưa có API liệt kê user, nên không xem được danh sách đầy đủ).
-  const [history, setHistory] = useState<Changed[]>([])
-  // Hiện thông báo thành công cho lần đổi gần nhất, ẩn khi bắt đầu nhập mã mới.
-  const [justChanged, setJustChanged] = useState(false)
+  const filters = useUrlFilters('/admin/users')
+  const q = filters.get('q')
+  const role = ROLES.find((r) => r === filters.get('role'))
+  const enabledParam = filters.get('enabled')
+  const enabled = enabledParam === 'true' ? true : enabledParam === 'false' ? false : undefined
+  const filtered = q !== '' || role !== undefined || enabled !== undefined
 
-  async function submit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault()
-    const invalid = validateUserId(userId)
-    setIdError(invalid)
-    setError(null)
-    setJustChanged(false)
-    if (invalid) return
+  const users = useApi(`admin-users?${filters.key}`, (signal) =>
+    adminApi.searchUsers({ q: q || undefined, role, enabled, page: filters.page, size: PAGE_SIZE }, signal),
+  )
+  const [pending, setPending] = useState<Pending | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [result, setResult] = useState<{ tone: 'success'; text: string } | { tone: 'error'; error: ApiError } | null>(null)
 
-    setSaving(true)
+  function setFilter(changes: Record<string, string>) {
+    filters.set(changes)
+    setResult(null)
+  }
+
+  async function confirm() {
+    if (!pending) return
+    const { user } = pending
+    setBusy(true)
     try {
-      const user = await adminApi.changeRole(userId.trim(), { role })
-      setHistory((prev) => [{ ...user, at: Date.now() }, ...prev.filter((u) => u.id !== user.id)])
-      setUserId('')
-      setJustChanged(true)
+      if (pending.kind === 'role') {
+        await adminApi.changeRole(user.id, { role: pending.role })
+        setResult({ tone: 'success', text: `Đã đổi ${user.fullName} thành ${ROLE_LABEL[pending.role]}.` })
+      } else {
+        const locking = pending.kind === 'lock'
+        await adminApi.setEnabled(user.id, { enabled: !locking })
+        setResult({ tone: 'success', text: locking ? `Đã khoá tài khoản ${user.email}.` : `Đã mở khoá tài khoản ${user.email}.` })
+      }
+      users.reload()
     } catch (err) {
-      const apiError = toApiError(err)
-      if (apiError.code === 'RESOURCE_NOT_FOUND') setIdError('Không có tài khoản nào với mã này')
-      else setError(apiError)
+      setResult({ tone: 'error', error: toApiError(err) })
     } finally {
-      setSaving(false)
+      setBusy(false)
+      setPending(null)
     }
   }
 
   return (
-    <div className="max-w-3xl">
+    <div>
       <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Người dùng</h1>
       <p className="mt-2 text-muted">
-        Đổi vai trò một tài khoản, vd cho phép một người tổ chức sự kiện. Quyền mới có hiệu lực ngay ở thao tác tiếp theo của người đó.
+        {users.status === 'success'
+          ? filtered
+            ? `${formatNumber(users.data.totalElements)} tài khoản khớp bộ lọc.`
+            : `${formatNumber(users.data.totalElements)} tài khoản.`
+          : 'Mọi tài khoản trong hệ thống.'}{' '}
+        Đổi vai trò hoặc khoá có hiệu lực ngay ở thao tác tiếp theo của người đó.
       </p>
 
-      <form onSubmit={submit} noValidate className="mt-8 rounded-2xl bg-surface p-5 ring-1 ring-line sm:p-6">
-        <h2 className="text-lg font-extrabold tracking-tight">Đổi vai trò</h2>
-
-        {error &&
-          (error.code === 'ROLE_NOT_ASSIGNABLE' ? (
-            <Notice tone="error" className="mt-4" title={error.message}>
-              Vai trò Quản trị viên chỉ đổi được trực tiếp trong cơ sở dữ liệu.
-            </Notice>
-          ) : (
-            <ErrorBox error={error} className="mt-4" />
-          ))}
-        {!error && history[0] && justChanged && (
-          <Notice tone="success" className="mt-4" title={`Đã đổi ${history[0].fullName} thành ${ROLE_LABEL[history[0].role]}.`}>
-            Quyền mới có hiệu lực ngay ở thao tác tiếp theo của người này. Bị hạ quyền thì người đó bị đăng xuất.
+      <div aria-live="polite">
+        {result?.tone === 'success' && (
+          <Notice tone="success" className="mt-6">
+            {result.text}
           </Notice>
         )}
+        {result?.tone === 'error' && <ErrorBox error={result.error} className="mt-6" />}
+      </div>
 
-        <div className="mt-5 space-y-5">
-          <FormField
-            label="Mã tài khoản"
-            value={userId}
-            onChange={(v) => {
-              setUserId(v)
-              setIdError(null)
-              setJustChanged(false)
-            }}
-            error={idError ?? undefined}
-            hint="Người dùng xem mã ở menu tài khoản (góc trên bên phải) và bấm nút sao chép."
-            placeholder="vd 3f2a9c1e-0b4d-4e8a-9f61-2c7d5e8b1a90"
-            spellCheck={false}
-            autoComplete="off"
-            className="[&_input]:font-mono [&_input]:text-sm"
-          />
-
-          <fieldset>
-            <legend className="mb-1.5 text-sm font-semibold">Vai trò mới</legend>
-            <div className="grid gap-3 sm:grid-cols-2">
-              {ASSIGNABLE.map((option) => (
-                <label
-                  key={option.role}
-                  className="flex cursor-pointer gap-3 rounded-xl p-4 ring-1 ring-line transition-colors ring-inset hover:bg-sunken/60 has-checked:bg-accent-soft/60 has-checked:ring-2 has-checked:ring-accent has-focus-visible:outline-2 has-focus-visible:outline-accent"
-                >
-                  <input
-                    type="radio"
-                    name="role"
-                    value={option.role}
-                    checked={role === option.role}
-                    onChange={() => setRole(option.role)}
-                    className="mt-1 size-4 accent-(--c-accent)"
-                  />
-                  <span>
-                    <span className="block font-semibold">{ROLE_LABEL[option.role]}</span>
-                    <span className="block text-sm text-muted">{option.description}</span>
-                  </span>
-                </label>
-              ))}
-            </div>
-          </fieldset>
+      <div className="mt-8 space-y-4">
+        <SearchBox label="Tìm người dùng" value={q} placeholder="Tìm theo email hoặc họ tên" onSearch={(v) => setFilter({ q: v })} className="lg:w-96" />
+        <div className="flex flex-wrap gap-x-6 gap-y-3">
+          <FilterChips label="Vai trò" options={ROLE_OPTIONS} value={role ?? ''} onChange={(v) => setFilter({ role: v })} />
+          <FilterChips label="Trạng thái" options={STATE_OPTIONS} value={enabledParam === 'true' || enabledParam === 'false' ? enabledParam : ''} onChange={(v) => setFilter({ enabled: v })} />
         </div>
+      </div>
 
-        <Button type="submit" loading={saving} className="mt-6">
-          Đổi vai trò
-        </Button>
-      </form>
+      <div className="mt-6">
+        {users.status === 'loading' && <ListSkeleton />}
+        {users.status === 'error' && <ErrorBox error={users.error} onRetry={users.reload} />}
+        {users.status === 'success' &&
+          (users.data.totalElements === 0 ? (
+            <div className="rounded-2xl border-2 border-dashed border-line px-6 py-14 text-center">
+              <p className="font-semibold">Không có tài khoản nào khớp bộ lọc.</p>
+              <Button variant="secondary" size="sm" className="mt-5" onClick={filters.clear}>
+                Xoá bộ lọc
+              </Button>
+            </div>
+          ) : (
+            <>
+              <ul className="divide-y divide-line overflow-hidden rounded-2xl bg-surface ring-1 ring-line">
+                {users.data.content.map((u) => (
+                  <UserRow key={u.id} user={u} onAction={(p) => { setResult(null); setPending(p) }} />
+                ))}
+              </ul>
+              <div className="mt-8">
+                <Pagination page={users.data.page} totalPages={users.data.totalPages} hrefFor={filters.hrefFor} />
+              </div>
+            </>
+          ))}
+      </div>
 
-      {history.length > 0 && (
-        <section aria-labelledby="history-title" className="mt-8" aria-live="polite">
-          <h2 id="history-title" className="text-lg font-extrabold tracking-tight">
-            Vừa đổi trong phiên này
-          </h2>
-          <ul className="mt-3 divide-y divide-line overflow-hidden rounded-2xl bg-surface ring-1 ring-line">
-            {history.map((u) => (
-              <li key={u.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-3.5">
-                <div className="min-w-0 flex-1">
-                  <p className="truncate font-semibold">{u.fullName}</p>
-                  <p className="truncate text-sm text-muted">{u.email}</p>
-                </div>
-                <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-semibold text-accent">
-                  {ROLE_LABEL[u.role]}
-                </span>
-                <p className="w-full text-xs text-muted sm:w-auto">Tạo tài khoản {formatDateTime(u.createAt)}</p>
-              </li>
+      <ConfirmDialog
+        open={pending !== null}
+        title={
+          pending?.kind === 'role'
+            ? 'Đổi vai trò?'
+            : pending?.kind === 'lock'
+              ? 'Khoá tài khoản này?'
+              : 'Mở khoá tài khoản này?'
+        }
+        confirmLabel={pending?.kind === 'role' ? 'Đổi vai trò' : pending?.kind === 'lock' ? 'Khoá tài khoản' : 'Mở khoá'}
+        tone={pending?.kind === 'lock' ? 'danger' : 'primary'}
+        busy={busy}
+        onConfirm={() => void confirm()}
+        onClose={() => setPending(null)}
+      >
+        {pending && <PendingText pending={pending} />}
+      </ConfirmDialog>
+    </div>
+  )
+}
+
+function PendingText({ pending }: { pending: Pending }) {
+  const who = <strong className="text-ink">{pending.user.fullName}</strong>
+  if (pending.kind === 'role') {
+    const downgrade = pending.user.role === 'ORGANIZER' || pending.user.role === 'STAFF'
+    return (
+      <>
+        {who} ({pending.user.email}) sẽ từ <strong className="text-ink">{ROLE_LABEL[pending.user.role]}</strong> thành{' '}
+        <strong className="text-ink">{ROLE_LABEL[pending.role]}</strong>.
+        {downgrade && ' Người này bị đăng xuất và mất các trang của vai trò cũ.'}
+      </>
+    )
+  }
+  if (pending.kind === 'lock') {
+    return <>{who} ({pending.user.email}) bị đăng xuất ngay trên mọi thiết bị và không đăng nhập được cho tới khi mở khoá.</>
+  }
+  return <>{who} ({pending.user.email}) đăng nhập lại được như bình thường.</>
+}
+
+function UserRow({ user, onAction }: { user: AdminUserResponse; onAction: (p: Pending) => void }) {
+  const isAdmin = user.role === 'ADMIN'
+
+  return (
+    <li className={`grid gap-3 px-4 py-4 sm:px-6 md:grid-cols-[1fr_11rem_8.5rem_7rem] md:items-center ${user.enabled ? '' : 'bg-sunken/40'}`}>
+      <div className="min-w-0">
+        <p className="truncate font-semibold">{user.fullName}</p>
+        <p className="truncate text-sm text-muted">{user.email}</p>
+        <p className="text-xs text-muted">Tạo ngày {formatDate(user.createdAt)}</p>
+      </div>
+
+      <div>
+        {isAdmin ? (
+          <p className="text-sm font-semibold">
+            {ROLE_LABEL.ADMIN}
+            <span className="block text-xs font-normal text-muted">Không đổi được ở đây</span>
+          </p>
+        ) : (
+          <select
+            value={user.role}
+            onChange={(e) => onAction({ kind: 'role', user, role: e.target.value as Role })}
+            aria-label={`Vai trò của ${user.fullName}`}
+            className={`h-9 w-44 text-sm ${fieldClass()}`}
+          >
+            {ASSIGNABLE.map((r) => (
+              <option key={r} value={r}>
+                {ROLE_LABEL[r]}
+              </option>
             ))}
-          </ul>
-        </section>
-      )}
+          </select>
+        )}
+      </div>
+
+      <div>
+        <UserStateBadge enabled={user.enabled} />
+      </div>
+
+      <div className="md:text-right">
+        {!isAdmin &&
+          (user.enabled ? (
+            <Button variant="ghost" size="sm" onClick={() => onAction({ kind: 'lock', user })} aria-label={`Khoá ${user.email}`}>
+              <IconLock className="size-4" />
+              Khoá
+            </Button>
+          ) : (
+            <Button variant="secondary" size="sm" onClick={() => onAction({ kind: 'unlock', user })} aria-label={`Mở khoá ${user.email}`}>
+              <IconUnlock className="size-4" />
+              Mở khoá
+            </Button>
+          ))}
+      </div>
+    </li>
+  )
+}
+
+/** Nhãn trạng thái tài khoản: màu chỉ để nhấn mạnh, luôn có chữ. */
+function UserStateBadge({ enabled }: { enabled: boolean }) {
+  return enabled ? (
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-success-soft px-2.5 py-0.5 text-xs font-semibold text-success ring-1 ring-success-line ring-inset">
+      <span aria-hidden="true" className="size-1.5 rounded-full bg-success" />
+      Đang hoạt động
+    </span>
+  ) : (
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-danger-soft px-2.5 py-0.5 text-xs font-semibold text-danger ring-1 ring-danger-line ring-inset">
+      <IconLock className="size-3" />
+      Đã khoá
+    </span>
+  )
+}
+
+function ListSkeleton() {
+  return (
+    <div className="space-y-px overflow-hidden rounded-2xl ring-1 ring-line" aria-hidden="true">
+      {Array.from({ length: 6 }, (_, i) => (
+        <Skeleton key={i} className="h-20 rounded-none" />
+      ))}
     </div>
   )
 }

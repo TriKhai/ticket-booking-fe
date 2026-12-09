@@ -22,7 +22,7 @@ Gọi Claude làm một mục: `/feature F1`.
 | F10 | Tài khoản: sửa họ tên, đổi mật khẩu, quên / đặt lại mật khẩu | như trên | ✅ Xong (2026-12-09) |
 | F11 | ORGANIZER: lọc danh sách, xoá nháp, sửa / xoá hạng vé, phân công nhân viên | như trên | ✅ Xong (2026-12-09) |
 | F12 | STAFF: sự kiện được giao | như trên | ✅ Xong (2026-12-09) |
-| F13 | ADMIN: tổng quan, người dùng (tìm, khoá, đổi role), sự kiện, địa điểm (ẩn / xoá), thể loại | như trên | ⬜ |
+| F13 | ADMIN: tổng quan, người dùng (tìm, khoá, đổi role), sự kiện, địa điểm (ẩn / xoá), thể loại | như trên | ✅ Xong (2026-12-09) |
 
 ---
 
@@ -65,6 +65,23 @@ Tiêu chí chấp nhận (✔ = đã kiểm bằng máy, 👀 = cần bạn ch�
 - [x] Đăng nhập / Đăng ký trong khung tấm vé (`AuthShell`). Trang 404 hình cuống vé.
 - [x] Kiểm bằng ảnh chụp Chrome headless: desktop + điện thoại (390px), sáng + tối, đã đăng nhập (giả lập API), lỗi form.
 - [x] Tôn trọng "giảm chuyển động" của hệ điều hành (`motion-reduce:`), focus bàn phím luôn thấy rõ.
+
+## F13 – ADMIN: trang quản trị đầy đủ ✅ (2026-12-09)
+
+22/22 đạt (Chrome headless + BE `feature/m2-admin-gaps` trên DB test, sáng + tối + 390px, không lỗi console):
+- [x] Menu chính chỉ còn một mục **Quản trị**; `AdminLayout` có tab con Tổng quan · Người dùng · Sự kiện · Địa điểm · Thể loại (D18).
+- [x] `/admin` Tổng quan (`GET /admin/stats`): 4 ô số liệu + thanh tỉ lệ "người dùng theo vai trò", "sự kiện theo trạng thái"
+      (bấm dòng → danh sách đã lọc), vé đã giữ hoặc bán / tổng của sự kiện đang công bố. Số khớp API.
+- [x] `/admin/users`: tìm email / họ tên, lọc vai trò + trạng thái, phân trang, tất cả trên URL (`useUrlFilters`).
+      Đổi vai trò ngay trên dòng (có STAFF), khoá / mở khoá; đều có hộp xác nhận. Đã kiểm: bị khoá thì đăng nhập API trả 401,
+      mở khoá đăng nhập lại được. Dòng ADMIN không có nút. Thay cho form "nhập mã tài khoản" của F5.
+- [x] `/admin/events`: mọi sự kiện (cả nháp / đã huỷ), tìm, lọc trạng thái, bấm tên ban tổ chức → `?organizerId=` + chip bỏ lọc.
+      `/admin/events/:id`: ban tổ chức, địa điểm, thể loại, hạng vé (thanh đo đã bán), **Buộc huỷ** (trang công khai thành 404).
+- [x] `/admin/venues`: thấy cả địa điểm đã ẩn (`/admin/venues`), lọc Tất cả / Đang dùng / Đã ẩn, ẩn / dùng lại, xoá.
+      Xoá địa điểm đã có sự kiện → `VENUE_IN_USE` → báo đỏ + nút "Ẩn địa điểm này".
+- [x] `/admin/categories`: thêm (mã tự viết hoa, `CATEGORY_CODE_DUPLICATED` → lỗi dưới ô), đổi tên tại chỗ, ẩn / dùng lại
+      (đã kiểm `GET /categories` công khai mất / có lại thể loại).
+- [x] Sửa lỗi phát hiện khi chạy thử: `toQuery` bỏ qua `false` nên `?enabled=false` không tới BE → thêm `triState()` (D19).
 
 ## F12 – STAFF: sự kiện được giao ✅ (2026-12-09)
 
@@ -170,7 +187,7 @@ Kiểm bằng Chrome headless + BE thật, 20/20 đạt. POST/PUT `/admin/venues
 vì BE không có API xoá địa điểm: tạo thật sẽ để rác vĩnh viễn trong DB dev và hiện lên trang chủ.
 - [x] `/admin/venues`: danh sách + lọc tại chỗ (tên, thành phố, địa chỉ), form thêm/sửa bên cạnh (màn hẹp: bên dưới).
       Kiểm theo `VenueRequest.java`; sức chứa để trống → gửi `null`. Lưu xong form trở về "Thêm" và danh sách tải lại.
-- [x] `/admin/users`: đổi vai trò theo **mã tài khoản** (chưa có API tìm user – B3). Chỉ cho chọn Khách hàng / Nhà tổ chức.
+- [x] `/admin/users`: đổi vai trò theo **mã tài khoản** (chưa có API tìm user – B3). *(F13 thay bằng danh sách tìm được.)* Chỉ cho chọn Khách hàng / Nhà tổ chức.
       Mã sai dạng → báo ngay; 404 → "Không có tài khoản nào với mã này"; `ROLE_NOT_ASSIGNABLE` (đổi role ADMIN) → báo rõ.
       Danh sách "Vừa đổi trong phiên này". Đã kiểm: user được nâng quyền đăng nhập lại thì thấy "Sự kiện của tôi".
 - [x] Menu tài khoản hiện **Mã tài khoản** + nút sao chép, để người dùng gửi mã cho admin.

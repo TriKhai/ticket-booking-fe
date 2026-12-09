@@ -200,3 +200,67 @@ export type EventSearchParams = {
   /** Chỉ startsAt | createdAt | title (EventSorts.java), vd "startsAt,asc". */
   sort?: string
 }
+
+// ---------- Quản trị (F13) ----------
+/** user/AdminUserResponse.java – bản cho admin: thêm `enabled`. Ở đây BE đặt đúng tên `createdAt`. */
+export type AdminUserResponse = {
+  id: Uuid
+  email: string
+  fullName: string
+  role: Role
+  /** false = đã bị khoá: mọi phiên bị đá, không đăng nhập được. */
+  enabled: boolean
+  createdAt: IsoInstant
+}
+
+/** GET /admin/users: q tìm trong email và họ tên. Mặc định size 20, sắp createdAt giảm dần. */
+export type AdminUserSearchParams = { q?: string; role?: Role; enabled?: boolean; page?: number; size?: number }
+
+/** user/EnabledRequest.java – khoá (false) / mở khoá (true). */
+export type EnabledRequest = { enabled: boolean }
+
+/** event/dto/ActiveRequest.java – ẩn (false) / dùng lại (true) địa điểm, thể loại. */
+export type ActiveRequest = { active: boolean }
+
+/** admin/AdminStatsResponse.java. Map có đủ mọi role / trạng thái (chưa có thì = 0). */
+export type AdminStatsResponse = {
+  usersByRole: Record<Role, number>
+  disabledUsers: number
+  eventsByStatus: Record<EventStatus, number>
+  /** Vé của các sự kiện đang PUBLISHED. taken = total - available = đang giữ chỗ + đã bán. */
+  tickets: { total: number; available: number; taken: number }
+}
+
+/** event/dto/OrganizerInfo.java – ban tổ chức. BE ghi có thể null (về lý thuyết, khi user bị xoá). */
+export type OrganizerInfo = { id: Uuid; email: string; fullName: string }
+
+/** event/dto/AdminEventSummary.java – một dòng trong GET /admin/events (mọi trạng thái, mọi organizer). */
+export type AdminEventSummary = {
+  id: Uuid
+  title: string
+  venueName: string
+  city: string
+  startsAt: IsoInstant
+  status: EventStatus
+  organizer: OrganizerInfo | null
+}
+
+/** event/dto/AdminEventDetail.java – đúng chi tiết organizer thấy + ai là ban tổ chức. */
+export type AdminEventDetail = { event: EventResponse; organizer: OrganizerInfo | null }
+
+/** GET /admin/events. Khoảng [from, to) áp vào startsAt. Mặc định size 20, sắp startsAt giảm dần. */
+export type AdminEventSearchParams = {
+  q?: string
+  status?: EventStatus
+  organizerId?: Uuid
+  from?: IsoInstant
+  to?: IsoInstant
+  page?: number
+  size?: number
+}
+
+/** event/dto/CategoryCreateRequest.java – code: A-Z, 0-9, _ (bắt đầu bằng chữ), ≤ 30; name ≤ 100. */
+export type CategoryCreateRequest = { code: string; name: string }
+
+/** event/dto/CategoryUpdateRequest.java – chỉ đổi tên, code cố định. */
+export type CategoryUpdateRequest = { name: string }

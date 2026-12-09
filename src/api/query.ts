@@ -12,3 +12,9 @@ export function toQuery(params: Record<string, QueryValue>): string {
   const text = query.toString()
   return text ? `?${text}` : ''
 }
+
+/**
+ * Tham số boolean có 3 trạng thái (true / false / không lọc), vd `enabled`, `active`.
+ * toQuery bỏ qua `false`, nên phải đổi sang chuỗi: false → "false" (vẫn gửi), undefined → không gửi.
+ */
+export const triState = (value: boolean | undefined) => (value === undefined ? undefined : String(value))

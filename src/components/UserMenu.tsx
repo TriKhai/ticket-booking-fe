@@ -101,8 +101,8 @@ export function UserMenu({ user, onLogout }: Props) {
 }
 
 /**
- * Mã tài khoản + nút sao chép. Admin cần mã này để đổi role (BE chưa có API tìm user theo email – ROADMAP B3),
- * nên người dùng muốn thành ORGANIZER chép mã gửi cho admin.
+ * Mã tài khoản + nút sao chép (F5). Từ F13 admin tìm được người dùng theo email, nhưng mã vẫn hữu ích
+ * khi báo lỗi / nhờ hỗ trợ (không trùng, không đổi).
  */
 function CopyId({ id }: { id: string }) {
   const [copied, setCopied] = useState(false)

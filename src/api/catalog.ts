@@ -1,6 +1,15 @@
 import { request } from './client'
-import { toQuery } from './query'
-import type { CategoryResponse, PageResponse, VenueRequest, VenueResponse, VenueSearchParams } from './types'
+import { toQuery, triState } from './query'
+import type {
+  ActiveRequest,
+  CategoryCreateRequest,
+  CategoryResponse,
+  CategoryUpdateRequest,
+  PageResponse,
+  VenueRequest,
+  VenueResponse,
+  VenueSearchParams,
+} from './types'
 
 /** BE giới hạn size tối đa 50 (spring.data.web.pageable.max-page-size). */
 const MAX_PAGE_SIZE = 50
@@ -19,18 +28,48 @@ export const catalogApi = {
   searchVenues: (params: VenueSearchParams = {}, signal?: AbortSignal) =>
     request<PageResponse<VenueResponse>>(`/venues${toQuery(params)}`, { signal, auth: false }),
 
-  async listAllVenues(signal?: AbortSignal): Promise<VenueResponse[]> {
-    const all: VenueResponse[] = []
-    for (let page = 0; page < MAX_PAGES; page++) {
-      const result = await catalogApi.searchVenues({ page, size: MAX_PAGE_SIZE }, signal)
-      all.push(...result.content)
-      if (page + 1 >= result.totalPages) break
-    }
-    return all
-  },
+  listAllVenues: (signal?: AbortSignal) => fetchAllPages((page) => catalogApi.searchVenues({ page, size: MAX_PAGE_SIZE }, signal)),
+
+  // ---------- Admin: địa điểm (thấy cả địa điểm đã ẩn)
+  adminSearchVenues: (params: VenueSearchParams = {}, signal?: AbortSignal) =>
+    request<PageResponse<VenueResponse>>(`/admin/venues${toQuery({ ...params, active: triState(params.active) })}`, { signal }),
+
+  adminListAllVenues: (signal?: AbortSignal) =>
+    fetchAllPages((page) => catalogApi.adminSearchVenues({ page, size: MAX_PAGE_SIZE }, signal)),
 
   createVenue: (body: VenueRequest) => request<VenueResponse>('/admin/venues', { method: 'POST', body }),
 
   updateVenue: (id: string, body: VenueRequest) =>
     request<VenueResponse>(`/admin/venues/${id}`, { method: 'PUT', body }),
+
+  /** Ẩn: organizer không chọn được cho sự kiện mới, trang công khai không hiện; sự kiện cũ giữ nguyên. */
+  setVenueActive: (id: string, body: ActiveRequest) =>
+    request<VenueResponse>(`/admin/venues/${id}/active`, { method: 'PUT', body }),
+
+  /** Chỉ xoá được địa điểm chưa có sự kiện nào. Có rồi → 409 VENUE_IN_USE (dùng ẩn thay thế). */
+  deleteVenue: (id: string) => request<void>(`/admin/venues/${id}`, { method: 'DELETE' }),
+
+  // ---------- Admin: thể loại (thấy cả thể loại đã ẩn)
+  adminListCategories: (signal?: AbortSignal) => request<CategoryResponse[]>('/admin/categories', { signal }),
+
+  /** 409 CATEGORY_CODE_DUPLICATED: mã đã có (không phân biệt hoa thường). */
+  createCategory: (body: CategoryCreateRequest) =>
+    request<CategoryResponse>('/admin/categories', { method: 'POST', body }),
+
+  renameCategory: (id: number, body: CategoryUpdateRequest) =>
+    request<CategoryResponse>(`/admin/categories/${id}`, { method: 'PUT', body }),
+
+  setCategoryActive: (id: number, body: ActiveRequest) =>
+    request<CategoryResponse>(`/admin/categories/${id}/active`, { method: 'PUT', body }),
+}
+
+/** Lấy lần lượt từng trang rồi gộp, dừng khi hết trang (hoặc chạm MAX_PAGES). */
+async function fetchAllPages<T>(fetchPage: (page: number) => Promise<PageResponse<T>>): Promise<T[]> {
+  const all: T[] = []
+  for (let page = 0; page < MAX_PAGES; page++) {
+    const result = await fetchPage(page)
+    all.push(...result.content)
+    if (page + 1 >= result.totalPages) break
+  }
+  return all
 }

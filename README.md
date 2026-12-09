@@ -4,14 +4,15 @@ Giao diện web (React) cho hệ thống đặt vé sự kiện. Backend Spring 
 
 ## Chức năng hiện có (theo vai trò)
 
-> Cập nhật 2026-12-08, sau F5. Quyền thật do BE kiểm. FE chỉ ẩn/hiện menu và chặn trang để dễ dùng.
+> Cập nhật 2026-12-09, sau F13. Quyền thật do BE kiểm. FE chỉ ẩn/hiện menu và chặn trang để dễ dùng.
 
 | Vai trò | Ai | Làm được gì (tóm tắt) |
 |---|---|---|
-| **Khách** (chưa đăng nhập) | Mọi người | Xem, tìm và lọc sự kiện; xem chi tiết; đăng ký, đăng nhập |
-| **Khách hàng** (`CUSTOMER`) | Tài khoản mới đăng ký | Mọi thứ của Khách + quản lý phiên đăng nhập, xem thông tin tài khoản |
-| **Nhà tổ chức** (`ORGANIZER`) | Do Admin cấp | Mọi thứ của Khách hàng + tạo và quản lý sự kiện của mình |
-| **Quản trị viên** (`ADMIN`) | Tạo sẵn trong DB | Mọi thứ của Khách hàng + quản lý địa điểm, đổi vai trò người dùng |
+| **Khách** (chưa đăng nhập) | Mọi người | Xem, tìm và lọc sự kiện; xem chi tiết; đăng ký, đăng nhập, quên mật khẩu |
+| **Khách hàng** (`CUSTOMER`) | Tài khoản mới đăng ký | Mọi thứ của Khách + trang tài khoản (sửa tên, đổi mật khẩu) |
+| **Nhà tổ chức** (`ORGANIZER`) | Do Admin cấp | Mọi thứ của Khách hàng + tạo và quản lý sự kiện của mình, phân công nhân viên |
+| **Nhân viên** (`STAFF`) | Do Admin cấp | Mọi thứ của Khách hàng + xem các sự kiện được phân công soát vé |
+| **Quản trị viên** (`ADMIN`) | Tạo sẵn trong DB | Mọi thứ của Khách hàng + tổng quan, người dùng, mọi sự kiện, địa điểm, thể loại |
 
 ### Khách (chưa đăng nhập)
 
@@ -36,19 +37,22 @@ Giao diện web (React) cho hệ thống đặt vé sự kiện. Backend Spring 
   - Kiểm tra từng ô theo đúng luật của BE.
   - Có nút hiện/ẩn mật khẩu.
   - Đăng nhập xong quay về trang đang xem (`?next=`, đã chặn chuyển hướng ra trang ngoài).
+- **Quên mật khẩu** `/forgot-password` → mail có link `/reset-password?token=...`:
+  - Email chưa đăng ký cũng nhận cùng câu trả lời (không dò được email nào có tài khoản).
+  - Token bị xoá khỏi thanh địa chỉ ngay khi mở trang. Link hết hạn / đã dùng → báo đỏ + nút gửi link mới.
 - **Giao diện:** sáng / tối (nhớ lựa chọn), dùng được trên điện thoại, có trang 404.
+  Thông báo theo màu: thành công xanh lá, thất bại đỏ, cảnh báo vàng; lỗi kỹ thuật của máy chủ không bao giờ lộ ra.
 
 ### Mọi người đã đăng nhập (dùng chung cho các vai trò)
 
-- **Menu tài khoản:**
-  - Họ tên, email, nhãn vai trò.
-  - **Mã tài khoản** kèm nút sao chép, để gửi cho Admin khi cần cấp quyền.
-  - Đăng xuất (thu hồi refresh token ở BE).
+- **Menu tài khoản:** họ tên, email, nhãn vai trò, **mã tài khoản** (nút sao chép), "Tài khoản", đăng xuất.
+- **Tài khoản** `/account`: sửa họ tên, đổi mật khẩu (đổi xong vẫn đăng nhập trên máy này, máy khác bị đăng xuất).
 - **Giữ phiên đăng nhập:**
   - Access token hết hạn thì tự làm mới. Nhiều request cùng hết hạn chỉ làm mới **một lần**, kể cả khi mở nhiều tab.
   - F5 trang vẫn còn đăng nhập.
-  - Phiên hết hẳn thì đưa về đăng nhập, xong quay lại đúng trang.
-- **Menu theo vai trò.** Vào trang không đúng quyền thì thấy "Bạn không có quyền vào trang này", kèm gợi ý đăng nhập lại nếu vừa được cấp quyền.
+  - Mỗi tài khoản một phiên: đăng nhập ở máy khác → máy này về trang đăng nhập với cảnh báo vàng.
+    Bị Admin khoá → về trang đăng nhập với thông báo đỏ. Vừa được nâng quyền → tự nhận quyền mới, không cần đăng nhập lại.
+- **Menu theo vai trò.** Vào trang không đúng quyền thì thấy "Bạn không có quyền vào trang này", kèm nút kiểm tra lại quyền.
 
 ### Khách hàng (`CUSTOMER`)
 
@@ -59,7 +63,7 @@ Giao diện web (React) cho hệ thống đặt vé sự kiện. Backend Spring 
 
 - **Sự kiện của tôi** `/organizer/events`:
   - Hiện dạng bảng trên máy tính, dạng thẻ trên điện thoại.
-  - Mỗi dòng có trạng thái (Nháp / Đã công bố / Đã huỷ) và dấu "Đã diễn ra".
+  - Tìm theo tên, lọc trạng thái (Nháp / Đã công bố / Đã huỷ), nằm trên URL. Dấu "Đã diễn ra".
   - Phân trang 10 dòng.
 - **Tạo sự kiện** `/organizer/events/new`:
   - Nhập tên, giới thiệu, địa điểm, 1–3 thể loại.
@@ -69,36 +73,43 @@ Giao diện web (React) cho hệ thống đặt vé sự kiện. Backend Spring 
   - Sự kiện mới tạo ở trạng thái Nháp.
 - **Quản lý một sự kiện** `/organizer/events/:id`:
   - **Công bố** khi là nháp, có ít nhất 1 hạng vé và giờ mở bán còn ở tương lai. Không công bố được thì ghi rõ lý do.
-  - **Huỷ sự kiện** bất kỳ lúc nào, có hộp xác nhận. Huỷ rồi thì không khôi phục được.
-  - **Thêm hạng vé**: khi còn sửa được, không trùng tên.
-  - **Đổi số lượng vé** (+ hoặc −): không được thấp hơn số vé đã bán.
-  - Xem số vé đã bán / tổng của từng hạng.
+  - **Xoá nháp** (xoá hẳn) khi còn là nháp; **Huỷ sự kiện** khi đã công bố. Cả hai có hộp xác nhận.
+  - **Hạng vé:** thêm, sửa (tên, giá, tối đa mỗi đơn), xoá (khoá kèm lý do khi đã có người đặt), đổi số lượng (+ / −, không thấp hơn số đã bán).
+  - **Nhân viên soát vé:** tìm Nhân viên theo tên / email, thêm / bỏ khỏi sự kiện.
   - Có link mở trang công khai.
 - **Sửa sự kiện** `/organizer/events/:id/edit`:
   - Sửa được khi còn là nháp, hoặc đã công bố nhưng chưa tới giờ mở bán.
   - Nếu người khác (hoặc tab khác) vừa sửa trước, trang báo xung đột và cho tải bản mới nhất, thay vì ghi đè.
 - Chỉ thấy sự kiện của chính mình: mở sự kiện của organizer khác thì báo "Không tìm thấy".
 
+### Nhân viên (`STAFF`)
+
+- **Sự kiện được giao** `/staff/events`: chia "Sắp diễn ra" và "Đã qua hoặc đã huỷ".
+- **Chi tiết** `/staff/events/:id`: địa điểm, giờ, hạng vé. Soát vé bằng mã QR sẽ có khi BE xong phần vé.
+
 ### Quản trị viên (`ADMIN`)
 
-- **Địa điểm** `/admin/venues`:
-  - Danh sách, lọc ngay tại chỗ theo tên / thành phố / địa chỉ.
-  - Thêm và sửa: tên, địa chỉ, thành phố, sức chứa (không bắt buộc).
+Menu chính có một mục **Quản trị**; bên trong là các tab:
+
+- **Tổng quan** `/admin`: số người dùng, sự kiện đang công bố, vé đã giữ hoặc bán, tài khoản bị khoá;
+  người dùng theo vai trò và sự kiện theo trạng thái (bấm một dòng → danh sách đã lọc).
 - **Người dùng** `/admin/users`:
-  - Đổi vai trò Khách hàng ⇄ Nhà tổ chức theo mã tài khoản.
-  - Không cấp được ADMIN, không đổi được vai trò của ADMIN.
-  - Có danh sách "vừa đổi trong phiên này".
-  - Người được đổi phải đăng nhập lại thì quyền mới có hiệu lực.
+  - Tìm theo email / họ tên, lọc vai trò và trạng thái, phân trang (bộ lọc nằm trên URL).
+  - Đổi vai trò (Khách hàng / Nhà tổ chức / Nhân viên) ngay trên dòng, có hộp xác nhận.
+  - Khoá / mở khoá: bị khoá là đăng xuất ngay trên mọi máy.
+  - Không cấp được ADMIN, không đổi hay khoá được tài khoản ADMIN.
+- **Sự kiện** `/admin/events`: mọi sự kiện của mọi ban tổ chức (cả nháp, đã huỷ); tìm, lọc trạng thái,
+  bấm tên ban tổ chức để chỉ xem sự kiện của người đó. Trang chi tiết có **Buộc huỷ** cho sự kiện vi phạm.
+- **Địa điểm** `/admin/venues`: thêm, sửa, **ẩn / dùng lại**, xoá địa điểm nhập nhầm (đã có sự kiện thì chỉ ẩn được). Lọc Tất cả / Đang dùng / Đã ẩn.
+- **Thể loại** `/admin/categories`: thêm (mã in hoa cố định + tên), đổi tên, ẩn / dùng lại.
 - Admin **không** vào được trang của Nhà tổ chức: BE không cho ADMIN quyền của ORGANIZER.
 
 ### Chưa có (đang chờ BE)
 
 | Chức năng | Chờ gì |
 |---|---|
-| Đặt vé, thanh toán, vé của tôi (Khách hàng) | BE phần đơn hàng và thanh toán |
-| Tìm người dùng theo email | BE `GET /admin/users?q=` (B3). Hiện Admin phải nhập mã tài khoản |
-| Xoá hoặc ẩn địa điểm | BE chưa có API (B8) |
-| Vai trò **Nhân viên** (`STAFF`): organizer phân công nhân viên cho sự kiện, nhân viên xem sự kiện được giao | BE đang làm (Task 2.5, chưa merge) |
+| Đặt vé, giữ chỗ, thanh toán (Khách hàng) | BE Mốc 3–4: đơn hàng và thanh toán (F7) |
+| Vé QR của tôi, màn soát vé cho Nhân viên | BE Mốc 5 (F8) |
 
 Danh sách đầy đủ kèm tiêu chí chấp nhận: [`docs/ROADMAP.md`](docs/ROADMAP.md).
 

@@ -18,11 +18,21 @@ export function validateVenue(v: VenueFormValues): FieldErrors {
   return errors
 }
 
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+/** Theo CategoryCreateRequest.java: code @Pattern [A-Z][A-Z0-9_]*, ≤ 30; name ≤ 100 (bắt buộc cả hai). */
+export function validateCategory(v: { code: string; name: string }): FieldErrors {
+  const errors: FieldErrors = {}
+  const code = v.code.trim()
+  if (!code) errors.code = 'Nhập mã thể loại'
+  else if (code.length > 30) errors.code = 'Tối đa 30 ký tự'
+  else if (!/^[A-Z][A-Z0-9_]*$/.test(code)) errors.code = 'Chỉ gồm chữ in hoa không dấu, số, dấu _ và bắt đầu bằng chữ'
+  const nameError = validateCategoryName(v.name)
+  if (nameError) errors.name = nameError
+  return errors
+}
 
-/** Mã tài khoản là UUID. Kiểm trước để không gửi đường dẫn sai lên BE. */
-export function validateUserId(id: string): string | null {
-  if (!id.trim()) return 'Nhập mã tài khoản'
-  if (!UUID_PATTERN.test(id.trim())) return 'Mã tài khoản có dạng 8-4-4-4-12 ký tự, vd 3f2a...-....'
+/** CategoryUpdateRequest.java: name @NotBlank, ≤ 100. */
+export function validateCategoryName(name: string): string | null {
+  if (!name.trim()) return 'Nhập tên thể loại'
+  if (name.trim().length > 100) return 'Tối đa 100 ký tự'
   return null
 }
